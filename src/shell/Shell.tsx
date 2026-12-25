@@ -188,7 +188,13 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
       setReady(true)
       try {
         const gift = await api.gift()
-        if (!cancelled) applyTrips(gift.trips)
+        if (cancelled) return
+        applyTrips(gift.trips)
+        // Nothing left to solve: start on the trips instead of the terminal.
+        if (gift.trips.length && started.progress.exercise > gift.trips.length) {
+          session.blur()
+          setView('gift')
+        }
       } catch {
         // The gift meter stays hidden until the next successful refresh.
       }
@@ -310,11 +316,16 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
         </span>
         <span className="activity" data-on={busy} aria-hidden="true" />
         <div className="statusbar-actions">
+          {finished && (
+            <button type="button" className="btn btn-primary pick-trip" onClick={openFinale}>
+              Pick a trip
+            </button>
+          )}
           {showGift && trips && (
             <button
               type="button"
               className="meter"
-              onClick={() => (finished ? openFinale() : openGift())}
+              onClick={() => openGift()}
               aria-label={`${decrypted} of ${trips.length} trips unlocked. Open trips.`}
             >
               <span className="meter-label">trips</span>

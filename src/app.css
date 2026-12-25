@@ -269,6 +269,13 @@ button:disabled {
   border-color: var(--line);
 }
 
+.statusbar .pick-trip {
+  min-height: 2.25rem;
+  padding: 0 0.7em;
+  font-size: 1.25rem;
+  white-space: nowrap;
+}
+
 .hint:disabled {
   opacity: 0.4;
 }

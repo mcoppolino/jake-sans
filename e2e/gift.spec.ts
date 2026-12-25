@@ -135,6 +135,18 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await page.getByRole('button', { name: 'Yes, this one' }).click()
   await expect(finale.getByRole('heading', { name: 'Your pick' })).toBeVisible()
   await expect(finale).toContainText('You picked Sample Trip B: The Long Weekend.')
+
+  // A finished session opens straight to the trips after a reload.
+  await page.reload()
+  await expect(page.getByTestId('gift-view')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('stage')).toHaveText('COMPLETE')
+
+  // The terminal header offers the finale too, at every width.
+  await page.getByRole('button', { name: '← Terminal' }).click()
+  const pick = page.getByRole('banner', { name: 'Session status' }).getByRole('button', { name: 'Pick a trip' })
+  await expect(pick).toBeInViewport()
+  await pick.click()
+  await expect(page.getByTestId('finale')).toBeVisible()
 })
 
 test('Tab completes command and file names and lists choices', async ({ page }) => {

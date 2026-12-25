@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ApiClient } from '../api/client'
 import { isUnlocked, type Trip, type UnlockedTrip } from '../api/types'
+import { prefersReducedMotion } from '../motion'
 import { Markdown } from './Markdown'
 import { RouteGlyph } from './RouteGlyph'
 
@@ -33,6 +34,8 @@ export default function Finale({
     return saved ? { kind: 'done', trip: saved, sent: null } : { kind: 'idle' }
   })
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const bannerRef = useRef<HTMLDivElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -47,6 +50,14 @@ export default function Finale({
   useEffect(() => {
     if (status.kind === 'confirm') confirmRef.current?.focus()
   }, [status.kind])
+
+  // Bring the banner into view once the pick is saved; on phones the confirm bar sits far below it.
+  const justChose = status.kind === 'done' && status.sent !== null
+  useEffect(() => {
+    if (!justChose) return
+    rootRef.current?.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+    bannerRef.current?.focus({ preventScroll: true })
+  }, [justChose])
 
   async function lockIn(trip: UnlockedTrip) {
     setStatus({ kind: 'sending', trip })
@@ -66,7 +77,13 @@ export default function Finale({
   const chosenId = status.kind === 'done' ? status.trip.id : null
 
   return (
-    <div className="finale" role="dialog" aria-modal="true" aria-labelledby="finale-title" data-testid="finale">
+    <div ref={rootRef} className="finale" role="dialog" aria-modal="true" aria-labelledby="finale-title" data-testid="finale">
+      {chosenId && (
+        <div ref={bannerRef} className="xmas" role="status" tabIndex={-1}>
+          <p className="xmas-title">Merry Christmas, Jake.</p>
+          <p className="xmas-from">Love, Mike</p>
+        </div>
+      )}
       <header className="finale-head">
         <div className="finale-nav">
           <button type="button" className="btn btn-quiet" onClick={onBack}>

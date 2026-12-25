@@ -606,6 +606,8 @@ body:has(.shell)::after {
   z-index: 30;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  /* Without this the column grows to fit the tab strip instead of letting the tabs scroll. */
+  grid-template-columns: minmax(0, 1fr);
   font-family: var(--text);
   color: var(--ink);
   animation: appear 0.35s var(--ease-out) both;
@@ -656,6 +658,7 @@ body:has(.shell)::after {
 }
 
 .gift-tabs {
+  min-width: 0;
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
@@ -1213,6 +1216,37 @@ body:has(.shell)::after {
   color: var(--ink);
   background: radial-gradient(120% 70% at 50% 0%, var(--bg-lift) 0%, var(--bg) 60%);
   animation: appear 0.4s var(--ease-out) both;
+}
+
+.xmas {
+  max-width: 72rem;
+  margin: 0 auto clamp(1.5rem, 4vw, 2.5rem);
+  padding: clamp(1.25rem, 4vw, 2rem) clamp(1rem, 3vw, 2rem);
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--phosphor);
+  border-radius: 2px;
+  box-shadow: 0 0 40px rgb(141 255 168 / 0.18);
+  outline: none;
+  animation: rise 0.7s var(--ease-out) both;
+}
+
+.xmas-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2.5rem, 1.6rem + 4vw, 5rem);
+  line-height: 0.95;
+  color: var(--phosphor);
+  text-wrap: balance;
+  text-shadow: var(--glow);
+  animation: power-on 0.9s linear 0.15s both;
+}
+
+.xmas-from {
+  margin: 0.75rem 0 0;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem);
+  color: var(--amber);
 }
 
 .finale-head {

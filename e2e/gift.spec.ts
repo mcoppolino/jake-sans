@@ -135,6 +135,9 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await page.getByRole('button', { name: 'Yes, this one' }).click()
   await expect(finale.getByRole('heading', { name: 'Your pick' })).toBeVisible()
   await expect(finale).toContainText('You picked Sample Trip B: The Long Weekend.')
+  const banner = finale.getByRole('status').filter({ hasText: 'Merry Christmas, Jake.' })
+  await expect(banner).toContainText('Love, Mike')
+  await expect(banner).toBeInViewport()
 
   // A finished session opens straight to the trips after a reload.
   await page.reload()

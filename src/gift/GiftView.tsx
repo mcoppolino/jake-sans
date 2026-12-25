@@ -175,6 +175,12 @@ export default function GiftView({
   const current = trips[Math.min(tab, trips.length - 1)]
   const closeRef = useRef<HTMLButtonElement>(null)
   const ids = useMemo(() => trips.map((_, i) => `trip-tab-${i}`), [trips])
+  const activeIndex = Math.min(tab, trips.length - 1)
+
+  // On phones the tab strip scrolls; keep the selected trip's tab on screen.
+  useEffect(() => {
+    document.getElementById(ids[activeIndex])?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [activeIndex, ids])
 
   useEffect(() => {
     closeRef.current?.focus({ preventScroll: true })

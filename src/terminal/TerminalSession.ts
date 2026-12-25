@@ -205,11 +205,6 @@ export class TerminalSession {
     this.term.blur()
   }
 
-  /** Runs a command as if typed, e.g. from the hint button. */
-  run(line: string): boolean {
-    return this.editor.run(line)
-  }
-
   /** Mirrors the touch proxy input into the terminal line. */
   syncTouchLine(value: string, cursor: number): void {
     // While a completion is in flight the terminal line is the source of truth.

@@ -247,8 +247,7 @@ button:disabled {
   margin-left: auto;
 }
 
-.meter,
-.hint {
+.meter {
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -263,8 +262,7 @@ button:disabled {
   border-radius: 2px;
 }
 
-.meter:hover,
-.hint:hover:not(:disabled) {
+.meter:hover {
   color: var(--phosphor);
   border-color: var(--line);
 }
@@ -274,10 +272,6 @@ button:disabled {
   padding: 0 0.7em;
   font-size: 1.25rem;
   white-space: nowrap;
-}
-
-.hint:disabled {
-  opacity: 0.4;
 }
 
 .meter-marks {
@@ -1242,6 +1236,12 @@ body:has(.shell)::after {
   animation: power-on 0.9s linear 0.15s both;
 }
 
+.xmas-title span {
+  /* Narrow screens break only between the two phrases. */
+  display: inline-block;
+  white-space: nowrap;
+}
+
 .xmas-from {
   margin: 0.75rem 0 0;
   font-family: var(--display);
@@ -1431,8 +1431,7 @@ body:has(.shell)::after {
     padding-inline: 0.35em;
   }
 
-  .meter,
-  .hint {
+  .meter {
     padding-inline: 0.35em;
   }
 

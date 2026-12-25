@@ -80,8 +80,10 @@ export default function Finale({
     <div ref={rootRef} className="finale" role="dialog" aria-modal="true" aria-labelledby="finale-title" data-testid="finale">
       {chosenId && (
         <div ref={bannerRef} className="xmas" role="status" tabIndex={-1}>
-          <p className="xmas-title">Merry Christmas, Jake.</p>
-          <p className="xmas-from">Love, Mike</p>
+          <p className="xmas-title">
+            <span>MERRY CHRISTMAS</span> <span>JAKE SANS</span>
+          </p>
+          <p className="xmas-from">from mike</p>
         </div>
       )}
       <header className="finale-head">

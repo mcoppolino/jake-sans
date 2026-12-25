@@ -66,7 +66,9 @@ test('login → command → solves → gift → finale', async ({ page }) => {
     await expect(sheet).toHaveCount(0)
   }
 
-  await page.getByRole('button', { name: '? hint' }).click()
+  // Hints are typed, not clicked.
+  await expect(page.getByRole('button', { name: /hint/i })).toHaveCount(0)
+  await typeCommand(page, 'hint')
   await expect(terminal(page)).toContainText('hint: this is the mock server')
 
   // Entry stage: access granted, no gift card.
@@ -135,8 +137,8 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await page.getByRole('button', { name: 'Yes, this one' }).click()
   await expect(finale.getByRole('heading', { name: 'Your pick' })).toBeVisible()
   await expect(finale).toContainText('You picked Sample Trip B: The Long Weekend.')
-  const banner = finale.getByRole('status').filter({ hasText: 'Merry Christmas, Jake.' })
-  await expect(banner).toContainText('Love, Mike')
+  const banner = finale.getByRole('status').filter({ hasText: 'MERRY CHRISTMAS JAKE SANS' })
+  await expect(banner).toContainText('from mike')
   await expect(banner).toBeInViewport()
 
   // A finished session opens straight to the trips after a reload.

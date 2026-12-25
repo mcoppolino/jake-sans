@@ -232,13 +232,6 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
 
   const dismissAccess = useCallback(() => setAccessGranted(false), [])
 
-  function runHint() {
-    const session = sessionRef.current
-    if (!session?.run('hint')) return
-    if (touchInputRef.current) touchInputRef.current.value = ''
-    session.focus()
-  }
-
   // Touch proxy input: the native field owns typing, the terminal mirrors it.
   function syncFromInput() {
     const input = touchInputRef.current
@@ -338,9 +331,6 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
               </span>
             </button>
           )}
-          <button type="button" className="hint" onClick={runHint} disabled={!ready}>
-            ? hint
-          </button>
         </div>
       </header>
 

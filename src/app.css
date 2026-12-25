@@ -199,6 +199,8 @@ button:disabled {
   gap: 0.75rem;
   min-height: 2.75rem;
   padding: 0.3rem clamp(0.75rem, 2vw, 1.25rem);
+  /* Line the bar up with the centered terminal column on wide screens. */
+  padding-inline: max(clamp(0.75rem, 2vw, 1.25rem), calc((100% - 66rem) / 2 + clamp(0.5rem, 2vw, 1.25rem)));
   font-size: 1.3rem;
   letter-spacing: 0.04em;
   border-bottom: 1px solid var(--line);
@@ -292,6 +294,10 @@ button:disabled {
 
 .term {
   position: relative;
+  justify-self: center;
+  width: 100%;
+  /* Around 100 columns at the desktop font size: long lines stay easy to follow. */
+  max-width: 66rem;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -303,7 +309,12 @@ button:disabled {
 }
 
 .term .xterm-rows {
-  text-shadow: 0 0 0.3em rgb(141 255 168 / 0.35);
+  text-shadow: 0 0 0.2em rgb(141 255 168 / 0.22);
+}
+
+/* Lighter scanlines over the working screens so small text stays crisp. */
+body:has(.shell)::after {
+  opacity: 0.45;
 }
 
 .term .xterm .xterm-scrollable-element > .scrollbar > .slider {
@@ -351,11 +362,60 @@ button:disabled {
   border-radius: 2px;
 }
 
+.touch-keys .key-word {
+  font-size: 1.2rem;
+}
+
 .touch-keys button:active {
   background: rgb(141 255 168 / 0.18);
 }
 
 /* In flow above the keys, so it never covers terminal output. */
+.copy-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  max-height: 75svh;
+  background: var(--panel);
+  border-top: 1px solid var(--line-strong);
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.6);
+  animation: sheet-in 0.3s var(--ease-out) both;
+}
+
+.copy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.copy-head p {
+  margin: 0;
+  font-family: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.copy-sheet pre {
+  flex: 1;
+  margin: 0;
+  overflow: auto;
+  padding: 0.75rem 1rem max(1rem, env(safe-area-inset-bottom));
+  font-family: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--phosphor);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 .tap-to-type {
   display: block;
   width: 100%;

@@ -57,6 +57,15 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await expect(terminal(page)).toContainText('whoami')
   await expect(terminal(page)).toContainText(/^.*whoami\s*guest/s)
 
+  if (await isTouch(page)) {
+    // Touch users copy output through a native, selectable text sheet.
+    await page.getByRole('button', { name: 'Copy' }).click()
+    const sheet = page.getByRole('dialog', { name: /select text/ })
+    await expect(sheet.locator('pre')).toContainText(/whoami\s+guest/)
+    await sheet.getByRole('button', { name: 'Done' }).click()
+    await expect(sheet).toHaveCount(0)
+  }
+
   await page.getByRole('button', { name: '? hint' }).click()
   await expect(terminal(page)).toContainText('hint: this is the mock server')
 

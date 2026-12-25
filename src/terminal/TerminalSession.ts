@@ -37,7 +37,7 @@ const THEME: ITheme = {
   magenta: '#d79bff',
   cyan: '#7ff5e1',
   white: '#cfe8d5',
-  brightBlack: '#3d6b4a',
+  brightBlack: '#6fa67f',
   brightRed: '#ff8f8f',
   brightGreen: '#b6ffc6',
   brightYellow: '#ffe3a3',
@@ -48,7 +48,7 @@ const THEME: ITheme = {
 }
 
 const BOOT_LOG: readonly [status: string, text: string][] = [
-  ['', 'virtual kernel 6.1.0 booting on tty1'],
+  ['', 'booting virtual kernel 6.1.0'],
   ['OK', 'Mounted /home'],
   ['OK', 'Started network link'],
   ['OK', 'Started virtual shell'],
@@ -100,7 +100,9 @@ export class TerminalSession {
       theme: THEME,
       fontFamily: "'VT323', ui-monospace, Menlo, monospace",
       fontSize: opts.fontSize,
-      lineHeight: 1.05,
+      lineHeight: 1.12,
+      // Keeps dim and dark ANSI colors from the server readable on the dark background.
+      minimumContrastRatio: 4.5,
       cursorBlink: true,
       cursorStyle: 'block',
       convertEol: true,
@@ -172,6 +174,21 @@ export class TerminalSession {
 
   focus(): void {
     if (!this.opts.touch) this.term.focus()
+  }
+
+  /** Plain text of the last `maxLines` rows, with wrapped rows joined back into one line. */
+  recentText(maxLines = 400): string {
+    const buffer = this.term.buffer.active
+    const lines: string[] = []
+    for (let i = Math.max(0, buffer.length - maxLines); i < buffer.length; i += 1) {
+      const row = buffer.getLine(i)
+      if (!row) continue
+      const text = row.translateToString(true)
+      if (row.isWrapped && lines.length) lines[lines.length - 1] += text
+      else lines.push(text)
+    }
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop()
+    return lines.join('\n')
   }
 
   blur(): void {

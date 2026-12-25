@@ -13,18 +13,20 @@ type View = 'terminal' | 'gift' | 'finale'
 
 const MARK = { locked: '□', partial: '◧', complete: '■' } as const
 
-const TOUCH_KEYS: readonly { label: string; title: string; key?: string; text?: string }[] = [
+type TouchKey = { label: string; title: string; key?: string; text?: string }
+
+const ARROW_KEYS: readonly TouchKey[] = [
   { label: '↑', title: 'Previous command', key: KEYS.up },
   { label: '↓', title: 'Next command', key: KEYS.down },
   { label: '←', title: 'Cursor left', key: KEYS.left },
   { label: '→', title: 'Cursor right', key: KEYS.right },
+]
+
+// Characters that sit on the second or third page of most phone keyboards.
+const SYMBOL_KEYS: readonly TouchKey[] = [
+  ...['/', '-', '|', '>', '~', '.', '{', '}', "'", '$'].map((ch) => ({ label: ch, title: `Type ${ch}`, text: ch })),
   { label: '^C', title: 'Cancel line', key: KEYS.interrupt },
   { label: '^L', title: 'Clear screen', key: KEYS.clear },
-  { label: '/', title: 'Type /', text: '/' },
-  { label: '-', title: 'Type -', text: '-' },
-  { label: '|', title: 'Type |', text: '|' },
-  { label: '~', title: 'Type ~', text: '~' },
-  { label: '.', title: 'Type .', text: '.' },
 ]
 
 function useVisualViewport() {
@@ -64,6 +66,7 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
   const [giftTab, setGiftTab] = useState(0)
   const [touchFocused, setTouchFocused] = useState(false)
   const [secretInput, setSecretInput] = useState(false)
+  const [copyText, setCopyText] = useState<string | null>(null)
 
   const touch = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, [])
   useVisualViewport()
@@ -120,7 +123,7 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
     if (!container) return
     let cancelled = false
     let session: TerminalSession | null = null
-    const fontSize = window.innerWidth < 640 ? 18 : 22
+    const fontSize = window.innerWidth < 640 ? 19 : window.innerWidth < 1100 ? 22 : 24
 
     const fontReady = document.fonts?.load(`${fontSize}px VT323`).catch(() => undefined) ?? Promise.resolve()
     void fontReady.then(async () => {
@@ -208,7 +211,7 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
     input.value = ''
   }
 
-  function pressTouchKey(spec: (typeof TOUCH_KEYS)[number]) {
+  function pressTouchKey(spec: TouchKey) {
     const input = touchInputRef.current
     const session = sessionRef.current
     if (!input || !session) return
@@ -235,6 +238,19 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
     }
     input.focus({ preventScroll: true })
   }
+
+  const renderKey = (spec: TouchKey) => (
+    <button
+      key={spec.label}
+      type="button"
+      title={spec.title}
+      aria-label={spec.title}
+      onPointerDown={(e) => e.preventDefault()}
+      onClick={() => pressTouchKey(spec)}
+    >
+      {spec.label}
+    </button>
+  )
 
   const finished = allComplete(trips)
   const exercise = progress?.exercise ?? 0
@@ -310,23 +326,46 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
             </button>
           )}
           <div className="touch-keys" role="toolbar" aria-label="Terminal keys">
-            {TOUCH_KEYS.map((spec) => (
-              <button
-                key={spec.label}
-                type="button"
-                title={spec.title}
-                aria-label={spec.title}
-                onPointerDown={(e) => e.preventDefault()}
-                onClick={() => pressTouchKey(spec)}
-              >
-                {spec.label}
-              </button>
-            ))}
-            <button type="button" title="Paste" onPointerDown={(e) => e.preventDefault()} onClick={() => void pasteTouch()}>
+            {ARROW_KEYS.map(renderKey)}
+            <button
+              type="button"
+              className="key-word"
+              title="Copy text from the terminal"
+              onClick={() => setCopyText(sessionRef.current?.recentText() ?? '')}
+            >
+              Copy
+            </button>
+            <button type="button" className="key-word" title="Paste" onPointerDown={(e) => e.preventDefault()} onClick={() => void pasteTouch()}>
               Paste
             </button>
+            {SYMBOL_KEYS.map(renderKey)}
           </div>
         </form>
+      )}
+
+      {copyText !== null && (
+        <div className="copy-sheet" role="dialog" aria-modal="true" aria-labelledby="copy-title">
+          <div className="copy-head">
+            <p id="copy-title">Press and hold to select text, then copy it.</p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setCopyText(null)
+                touchInputRef.current?.focus({ preventScroll: true })
+              }}
+            >
+              Done
+            </button>
+          </div>
+          <pre
+            ref={(el) => {
+              if (el) el.scrollTop = el.scrollHeight
+            }}
+          >
+            {copyText || 'Nothing to copy yet.'}
+          </pre>
+        </div>
       )}
 
       {accessGranted && <AccessGranted onDone={dismissAccess} />}

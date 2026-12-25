@@ -8,7 +8,8 @@ const photo = (seed: string, alt: string) => ({
   credit: 'Placeholder image · mock server',
 })
 
-const xssProbe = '<img src="x" onerror="window.__xss = 1"><script>window.__xss = 2</script>'
+// Exercises the sanitizer: the handler, the script and the inline image must all be stripped.
+const xssProbe = '<img src="x" onerror="window.__xss = 1"><script>window.__xss = 2</script>\n\n![inline](https://example.com/x.png)'
 
 export const MOCK_TRIPS: UnlockedTrip[] = [
   {
@@ -19,16 +20,16 @@ export const MOCK_TRIPS: UnlockedTrip[] = [
     season: 'Any season',
     days: 6,
     route: [
-      [1.9, -1.2],
-      [0.4, 0.6],
-      [-1.1, -0.9],
+      [37.45, 24.85],
+      [37.05, 25.45],
+      [36.6, 25.05],
     ],
     stops: [
       {
         id: 'port-null',
         name: 'Port Null',
-        lat: 1.9,
-        lng: -1.2,
+        lat: 37.45,
+        lng: 24.85,
         nights: 2,
         body: `### Port Null\n\nA fictional harbor used to preview the stop panel.\n\n- Walk the *imaginary* seawall\n- Eat at a placeholder cafe\n- Read more on [example.com](https://example.com)\n\n${xssProbe}`,
         photos: [photo('a1', 'Placeholder harbor at dawn'), photo('a2', 'Placeholder boats'), photo('a3', 'Placeholder street')],
@@ -36,8 +37,8 @@ export const MOCK_TRIPS: UnlockedTrip[] = [
       {
         id: 'lantern-key',
         name: 'Lantern Key',
-        lat: 0.4,
-        lng: 0.6,
+        lat: 37.05,
+        lng: 25.45,
         nights: 2,
         body: '### Lantern Key\n\nA made-up island with a made-up lighthouse.\n\n> Placeholder quote for typography checks.',
         photos: [photo('a4', 'Placeholder lighthouse'), photo('a5', 'Placeholder shoreline')],
@@ -45,8 +46,8 @@ export const MOCK_TRIPS: UnlockedTrip[] = [
       {
         id: 'driftwood-shoals',
         name: 'Driftwood Shoals',
-        lat: -1.1,
-        lng: -0.9,
+        lat: 36.6,
+        lng: 25.05,
         nights: 2,
         body: '### Driftwood Shoals\n\nShallow water, long evenings, all of it fictional.',
         photos: [photo('a6', 'Placeholder sandbar')],
@@ -60,15 +61,15 @@ export const MOCK_TRIPS: UnlockedTrip[] = [
     season: 'Shoulder season',
     days: 4,
     route: [
-      [-2.6, 2.1],
-      [-2.75, 2.35],
+      [38.02, 23.73],
+      [37.97, 23.77],
     ],
     stops: [
       {
         id: 'old-quarter',
         name: 'Old Quarter',
-        lat: -2.6,
-        lng: 2.1,
+        lat: 38.02,
+        lng: 23.73,
         nights: 2,
         body: '### Old Quarter\n\nPlaceholder streets for testing **rich text** and photo credits.',
         photos: [photo('b1', 'Placeholder plaza'), photo('b2', 'Placeholder market')],
@@ -76,8 +77,8 @@ export const MOCK_TRIPS: UnlockedTrip[] = [
       {
         id: 'hill-market',
         name: 'Hill Market',
-        lat: -2.75,
-        lng: 2.35,
+        lat: 37.97,
+        lng: 23.77,
         nights: 2,
         body: '### Hill Market\n\n1. Placeholder breakfast\n2. Placeholder museum\n3. Placeholder sunset',
         photos: [photo('b3', 'Placeholder hillside')],
@@ -91,17 +92,17 @@ export const MOCK_TRIPS: UnlockedTrip[] = [
     season: 'Late summer',
     days: 9,
     route: [
-      [3.2, 1.0],
-      [2.4, 2.6],
-      [1.2, 3.4],
+      [39.6, 19.9],
+      [38.25, 20.65],
+      [37.05, 22.05],
     ],
     parts: { unlocked: 3, total: 3 },
     stops: [
       {
         id: 'equator-station',
         name: 'Equator Station',
-        lat: 3.2,
-        lng: 1.0,
+        lat: 39.6,
+        lng: 19.9,
         part: 1,
         nights: 3,
         body: '### Equator Station\n\nPart one of a placeholder route.',
@@ -110,8 +111,8 @@ export const MOCK_TRIPS: UnlockedTrip[] = [
       {
         id: 'saltglass-bay',
         name: 'Saltglass Bay',
-        lat: 2.4,
-        lng: 2.6,
+        lat: 38.25,
+        lng: 20.65,
         part: 2,
         nights: 3,
         body: '### Saltglass Bay\n\nPart two of a placeholder route.',
@@ -120,8 +121,8 @@ export const MOCK_TRIPS: UnlockedTrip[] = [
       {
         id: 'far-lighthouse',
         name: 'Far Lighthouse',
-        lat: 1.2,
-        lng: 3.4,
+        lat: 37.05,
+        lng: 22.05,
         part: 3,
         nights: 3,
         body: '### Far Lighthouse\n\nPart three of a placeholder route.',

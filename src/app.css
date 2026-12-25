@@ -693,11 +693,6 @@ button:disabled {
   border-left: 1px solid var(--line-strong);
 }
 
-.prose img {
-  max-width: 100%;
-  height: auto;
-}
-
 .stop-list {
   margin: 1.75rem 0 0;
   padding: 0;
@@ -766,8 +761,9 @@ button:disabled {
   background: #06100a;
 }
 
+/* Dark phosphor tint over standard OSM tiles that keeps land, water, roads and labels legible. */
 .map .leaflet-tile-pane {
-  filter: grayscale(1) invert(1) brightness(0.78) contrast(1.2) sepia(1) hue-rotate(70deg) saturate(2) brightness(0.7);
+  filter: grayscale(1) invert(1) contrast(0.9) brightness(1.15) sepia(0.6) hue-rotate(75deg) saturate(1.5);
 }
 
 .map .leaflet-container,

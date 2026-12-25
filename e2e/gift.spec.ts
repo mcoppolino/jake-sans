@@ -82,7 +82,7 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await expect(panel).toContainText('Placeholder image · mock server')
   await expect(panel.getByRole('link', { name: 'example.com' })).toHaveAttribute('rel', 'noopener noreferrer')
   expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined()
-  await expect(panel.locator('script, [onerror]')).toHaveCount(0)
+  await expect(panel.locator('.prose :is(img, script), [onerror]')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Next photo' }).click()
   await expect(panel.getByText('2 / 3')).toBeVisible()

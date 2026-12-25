@@ -1,0 +1,359 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { ApiError, type ApiClient } from '../api/client'
+import type { Progress, SolvedEvent, Trip } from '../api/types'
+import { prefersReducedMotion } from '../motion'
+import { KEYS, TerminalSession } from '../terminal/TerminalSession'
+import { AccessGranted, UnlockCard } from './Moments'
+import { allComplete, findUnlock, tripState, type UnlockInfo } from './progress'
+
+const GiftView = lazy(() => import('../gift/GiftView'))
+const Finale = lazy(() => import('../gift/Finale'))
+
+type View = 'terminal' | 'gift' | 'finale'
+
+const MARK = { locked: '□', partial: '◧', complete: '■' } as const
+
+const TOUCH_KEYS: readonly { label: string; title: string; key?: string; text?: string }[] = [
+  { label: '↑', title: 'Previous command', key: KEYS.up },
+  { label: '↓', title: 'Next command', key: KEYS.down },
+  { label: '←', title: 'Cursor left', key: KEYS.left },
+  { label: '→', title: 'Cursor right', key: KEYS.right },
+  { label: '^C', title: 'Cancel line', key: KEYS.interrupt },
+  { label: '^L', title: 'Clear screen', key: KEYS.clear },
+  { label: '/', title: 'Type /', text: '/' },
+  { label: '-', title: 'Type -', text: '-' },
+  { label: '|', title: 'Type |', text: '|' },
+  { label: '~', title: 'Type ~', text: '~' },
+  { label: '.', title: 'Type .', text: '.' },
+]
+
+function useVisualViewport() {
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const root = document.documentElement
+    const update = () => {
+      root.style.setProperty('--vvh', `${vv.height}px`)
+      root.style.setProperty('--vvt', `${vv.offsetTop}px`)
+    }
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+      root.style.removeProperty('--vvh')
+      root.style.removeProperty('--vvt')
+    }
+  }, [])
+}
+
+export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: boolean; onExit: (notice?: string) => void }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const touchInputRef = useRef<HTMLInputElement>(null)
+  const sessionRef = useRef<TerminalSession | null>(null)
+  const tripsRef = useRef<Trip[] | null>(null)
+
+  const [ready, setReady] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<Progress | null>(null)
+  const [trips, setTrips] = useState<Trip[] | null>(null)
+  const [unlock, setUnlock] = useState<UnlockInfo | null>(null)
+  const [accessGranted, setAccessGranted] = useState(false)
+  const [view, setView] = useState<View>('terminal')
+  const [giftTab, setGiftTab] = useState(0)
+  const [touchFocused, setTouchFocused] = useState(false)
+
+  const touch = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, [])
+  useVisualViewport()
+
+  const applyTrips = useCallback((next: Trip[]) => {
+    tripsRef.current = next
+    setTrips(next)
+  }, [])
+
+  const refresh = useCallback(async (): Promise<Trip[] | null> => {
+    try {
+      const [session, gift] = await Promise.all([api.session(), api.gift()])
+      setProgress(session.progress)
+      applyTrips(gift.trips)
+      return gift.trips
+    } catch (err) {
+      if (err instanceof ApiError && err.kind === 'auth') onExit('session expired')
+      return null
+    }
+  }, [api, applyTrips, onExit])
+
+  const onSolved = useCallback(
+    async (events: SolvedEvent[]) => {
+      const session = sessionRef.current
+      const event = events[events.length - 1]
+      if (!session || !event) return
+      const before = tripsRef.current
+
+      if (event.exercise === 0) {
+        await Promise.all([session.playDecrypt('verifying credentials', 'access granted'), refresh()])
+        setAccessGranted(true)
+        return
+      }
+
+      const total = before?.length ? `/${before.length}` : ''
+      const label = `decrypting gift ${event.exercise}${total}${event.part ? ` · part ${event.part}` : ''}`
+      const [, after] = await Promise.all([session.playDecrypt(label, 'gift decrypted'), refresh()])
+      const info = after ? findUnlock(before, after, event) : null
+      if (info) {
+        session.blur()
+        setUnlock(info)
+      }
+    },
+    [refresh],
+  )
+
+  // The terminal is created once per mount; callbacks reach the latest closures through this ref.
+  const handlers = useRef({ onSolved, onExit })
+  useEffect(() => {
+    handlers.current = { onSolved, onExit }
+  })
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+    let cancelled = false
+    let session: TerminalSession | null = null
+    const fontSize = window.innerWidth < 640 ? 18 : 22
+
+    const fontReady = document.fonts?.load(`${fontSize}px VT323`).catch(() => undefined) ?? Promise.resolve()
+    void fontReady.then(async () => {
+      if (cancelled) return
+      session = new TerminalSession({
+        container,
+        api,
+        touch,
+        fontSize,
+        reducedMotion: prefersReducedMotion(),
+        onSolved: (events) => handlers.current.onSolved(events),
+        onAuthLost: (message) => handlers.current.onExit(message),
+        onBusyChange: setBusy,
+        onPrompt: () => {
+          const input = touchInputRef.current
+          if (input?.value) session?.syncTouchLine(input.value, input.selectionStart ?? input.value.length)
+        },
+      })
+      sessionRef.current = session
+      session.focus()
+      const started = await session.start(fresh)
+      if (cancelled || !started) return
+      setProgress(started.progress)
+      setReady(true)
+      try {
+        const gift = await api.gift()
+        if (!cancelled) applyTrips(gift.trips)
+      } catch {
+        // The gift meter stays hidden until the next successful refresh.
+      }
+    })
+
+    return () => {
+      cancelled = true
+      session?.dispose()
+      sessionRef.current = null
+    }
+  }, [api, applyTrips, fresh, touch])
+
+  useEffect(() => {
+    document.title = 'tty1'
+  }, [])
+
+  const backToTerminal = useCallback(() => {
+    setUnlock(null)
+    setView('terminal')
+    requestAnimationFrame(() => sessionRef.current?.focus())
+  }, [])
+
+  const openGift = useCallback((tab?: number) => {
+    sessionRef.current?.blur()
+    setUnlock(null)
+    if (tab !== undefined) setGiftTab(tab)
+    setView('gift')
+  }, [])
+
+  const openFinale = useCallback(() => {
+    sessionRef.current?.blur()
+    setUnlock(null)
+    setView('finale')
+  }, [])
+
+  const dismissAccess = useCallback(() => setAccessGranted(false), [])
+
+  function runHint() {
+    const session = sessionRef.current
+    if (!session?.run('hint')) return
+    if (touchInputRef.current) touchInputRef.current.value = ''
+    session.focus()
+  }
+
+  // Touch proxy input: the native field owns typing, the terminal mirrors it.
+  function syncFromInput() {
+    const input = touchInputRef.current
+    if (input) sessionRef.current?.syncTouchLine(input.value, input.selectionStart ?? input.value.length)
+  }
+
+  function submitTouch(event: FormEvent) {
+    event.preventDefault()
+    const input = touchInputRef.current
+    const session = sessionRef.current
+    if (!input || !session?.isReady) return
+    session.submitTouchLine(input.value)
+    input.value = ''
+  }
+
+  function pressTouchKey(spec: (typeof TOUCH_KEYS)[number]) {
+    const input = touchInputRef.current
+    const session = sessionRef.current
+    if (!input || !session) return
+    if (spec.text) {
+      input.setRangeText(spec.text, input.selectionStart ?? input.value.length, input.selectionEnd ?? input.value.length, 'end')
+      syncFromInput()
+    } else if (spec.key) {
+      const { line, cursor } = session.sendKey(spec.key)
+      input.value = line
+      input.setSelectionRange(cursor, cursor)
+    }
+    input.focus({ preventScroll: true })
+  }
+
+  async function pasteTouch() {
+    const input = touchInputRef.current
+    if (!input) return
+    try {
+      const text = (await navigator.clipboard.readText()).replace(/[\r\n]+/g, ' ')
+      input.setRangeText(text, input.selectionStart ?? input.value.length, input.selectionEnd ?? input.value.length, 'end')
+      syncFromInput()
+    } catch {
+      // Clipboard read was refused; nothing to paste.
+    }
+    input.focus({ preventScroll: true })
+  }
+
+  const finished = allComplete(trips)
+  const exercise = progress?.exercise ?? 0
+  const stage = !progress
+    ? '…'
+    : exercise === 0
+      ? 'ACCESS'
+      : finished
+        ? 'COMPLETE'
+        : `EXERCISE ${trips ? Math.min(exercise, trips.length) : exercise}${trips ? `/${trips.length}` : ''}`
+  const showGift = exercise >= 1 && !!trips?.length
+  const decrypted = trips?.filter((t) => tripState(t) !== 'locked').length ?? 0
+
+  return (
+    <div className={`shell${ready ? ' is-ready' : ''}${touch ? ' is-touch' : ''}`} data-view={view}>
+      <header className="statusbar" aria-label="Session status">
+        <span className="stage" data-testid="stage">
+          {stage}
+        </span>
+        <span className="activity" data-on={busy} aria-hidden="true" />
+        <div className="statusbar-actions">
+          {showGift && trips && (
+            <button
+              type="button"
+              className="meter"
+              onClick={() => (finished ? openFinale() : openGift())}
+              aria-label={`Gift: ${decrypted} of ${trips.length} trips decrypted. Open gift.`}
+            >
+              <span className="meter-label">gift</span>
+              <span className="meter-marks" aria-hidden="true">
+                {trips.map((t) => (
+                  <span key={t.id} data-state={tripState(t)}>
+                    {MARK[tripState(t)]}
+                  </span>
+                ))}
+              </span>
+            </button>
+          )}
+          <button type="button" className="hint" onClick={runHint} disabled={!ready}>
+            ? hint
+          </button>
+        </div>
+      </header>
+
+      <div
+        className="term"
+        ref={containerRef}
+        onClick={() => (touch ? touchInputRef.current?.focus({ preventScroll: true }) : sessionRef.current?.focus())}
+      />
+
+      {touch && (
+        <form className="touchbar" onSubmit={submitTouch}>
+          <input
+            ref={touchInputRef}
+            className="touch-input"
+            aria-label="Command"
+            autoCapitalize="off"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="send"
+            onInput={syncFromInput}
+            onSelect={syncFromInput}
+            onFocus={() => setTouchFocused(true)}
+            onBlur={() => setTouchFocused(false)}
+          />
+          {!touchFocused && (
+            <button type="button" className="tap-to-type" onClick={() => touchInputRef.current?.focus()}>
+              tap to type
+            </button>
+          )}
+          <div className="touch-keys" role="toolbar" aria-label="Terminal keys">
+            {TOUCH_KEYS.map((spec) => (
+              <button
+                key={spec.label}
+                type="button"
+                title={spec.title}
+                aria-label={spec.title}
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => pressTouchKey(spec)}
+              >
+                {spec.label}
+              </button>
+            ))}
+            <button type="button" title="Paste" onPointerDown={(e) => e.preventDefault()} onClick={() => void pasteTouch()}>
+              paste
+            </button>
+          </div>
+        </form>
+      )}
+
+      {accessGranted && <AccessGranted onDone={dismissAccess} />}
+
+      {unlock && trips && (
+        <UnlockCard
+          info={unlock}
+          total={trips.length}
+          finished={finished}
+          onOpen={() => openGift(unlock.index)}
+          onFinale={openFinale}
+          onClose={backToTerminal}
+        />
+      )}
+
+      {view !== 'terminal' && trips && (
+        <Suspense fallback={<div className="overlay-loading">decrypting…</div>}>
+          {view === 'gift' ? (
+            <GiftView
+              trips={trips}
+              tab={giftTab}
+              onTab={setGiftTab}
+              finished={finished}
+              onClose={backToTerminal}
+              onFinale={openFinale}
+            />
+          ) : (
+            <Finale api={api} trips={trips} onBack={() => setView('gift')} onClose={backToTerminal} />
+          )}
+        </Suspense>
+      )}
+    </div>
+  )
+}

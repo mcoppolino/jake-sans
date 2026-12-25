@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { api, API_BASE } from './api'
+import { ErrorBoundary } from './ErrorBoundary'
 import LoginScreen from './login/LoginScreen'
 import Offline from './Offline'
 
@@ -33,9 +34,26 @@ export default function App() {
       return <LoginScreen api={api} notice={phase.notice} onLogin={() => setPhase({ name: 'shell', fresh: true })} />
     case 'shell':
       return (
-        <Suspense fallback={<div className="shell-loading" aria-busy="true" />}>
-          <Shell api={api} fresh={phase.fresh} onExit={exit} />
-        </Suspense>
+        <ErrorBoundary
+          fallback={() => (
+            <div className="overlay-error" role="alert">
+              <p>Something went wrong loading the terminal.</p>
+              <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+                Reload
+              </button>
+            </div>
+          )}
+        >
+          <Suspense
+            fallback={
+              <div className="shell-loading" aria-busy="true">
+                Loading…
+              </div>
+            }
+          >
+            <Shell api={api} fresh={phase.fresh} onExit={exit} />
+          </Suspense>
+        </ErrorBoundary>
       )
   }
 }

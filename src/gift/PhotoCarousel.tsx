@@ -4,6 +4,7 @@ import { prefersReducedMotion } from '../motion'
 
 function Slide({ photo }: { photo: Photo }) {
   const [failed, setFailed] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   return (
     <>
       {failed ? (
@@ -17,6 +18,8 @@ function Slide({ photo }: { photo: Photo }) {
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
+          className={loaded ? undefined : 'is-loading'}
+          onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
         />
       )}

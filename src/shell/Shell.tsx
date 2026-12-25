@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ApiError, type ApiClient } from '../api/client'
 import { isUnlocked, type Progress, type SolvedEvent, type Trip } from '../api/types'
+import { ErrorBoundary } from '../ErrorBoundary'
 import { prefersReducedMotion } from '../motion'
 import { KEYS, TerminalSession } from '../terminal/TerminalSession'
 import { AccessGranted, UnlockCard } from './Moments'
@@ -35,6 +36,8 @@ function partsTotal(trips: readonly Trip[] | null, exercise: number): number {
   const trip = trips?.[exercise - 1]
   return trip && isUnlocked(trip) && trip.parts ? trip.parts.total : 3
 }
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function useVisualViewport() {
   useEffect(() => {
@@ -95,6 +98,12 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
     }
   }, [api, applyTrips, onExit])
 
+  const showUnlock = useCallback((info: UnlockInfo | null) => {
+    if (!info) return
+    sessionRef.current?.blur()
+    setUnlock(info)
+  }, [])
+
   const onSolved = useCallback(
     async (events: SolvedEvent[]) => {
       const session = sessionRef.current
@@ -110,13 +119,24 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
 
       const what = event.part ? `part ${event.part} of ${partsTotal(before, event.exercise)}` : `trip ${event.exercise}`
       const [, after] = await Promise.all([session.playDecrypt(`unlocking ${what}`), refresh()])
-      const info = after ? findUnlock(before, after, event) : null
-      if (info) {
-        session.blur()
-        setUnlock(info)
+      if (after) {
+        showUnlock(findUnlock(before, after, event))
+        return
       }
+      // The solve counted on the server; only loading the trip failed. Keep trying in the background.
+      session.writeLine("\x1b[2mCouldn't load the new trip just now. Trying again in a moment…\x1b[0m")
+      void (async () => {
+        for (let attempt = 1; attempt <= 4; attempt += 1) {
+          await sleep(3000 * attempt)
+          const trips = await refresh()
+          if (trips) {
+            showUnlock(findUnlock(before, trips, event))
+            return
+          }
+        }
+      })()
     },
-    [refresh],
+    [refresh, showUnlock],
   )
 
   // The terminal is created once per mount; callbacks reach the latest closures through this ref.
@@ -395,20 +415,43 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
       )}
 
       {view !== 'terminal' && trips && (
-        <Suspense fallback={<div className="overlay-loading">Loading…</div>}>
-          {view === 'gift' ? (
-            <GiftView
-              trips={trips}
-              tab={giftTab}
-              onTab={setGiftTab}
-              finished={finished}
-              onClose={backToTerminal}
-              onFinale={openFinale}
-            />
-          ) : (
-            <Finale api={api} trips={trips} onBack={() => setView('gift')} onClose={backToTerminal} />
+        <ErrorBoundary
+          fallback={(reset) => (
+            <div className="overlay-error" role="alert">
+              <p>Couldn't open your trips. Reloading usually fixes it, and your progress is saved.</p>
+              <div className="confirm-actions">
+                <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+                  Reload
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-quiet"
+                  onClick={() => {
+                    reset()
+                    backToTerminal()
+                  }}
+                >
+                  Back to terminal
+                </button>
+              </div>
+            </div>
           )}
-        </Suspense>
+        >
+          <Suspense fallback={<div className="overlay-loading">Loading…</div>}>
+            {view === 'gift' ? (
+              <GiftView
+                trips={trips}
+                tab={giftTab}
+                onTab={setGiftTab}
+                finished={finished}
+                onClose={backToTerminal}
+                onFinale={openFinale}
+              />
+            ) : (
+              <Finale api={api} trips={trips} onBack={() => setView('gift')} onClose={backToTerminal} />
+            )}
+          </Suspense>
+        </ErrorBoundary>
       )}
     </div>
   )

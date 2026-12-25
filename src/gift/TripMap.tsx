@@ -17,6 +17,34 @@ function panelInsets(map: HTMLElement): { right: number; bottom: number } {
   return { right: Math.max(0, map.clientWidth - panel.offsetLeft), bottom: 0 }
 }
 
+const PIN = 32
+/** Pins closer than this on screen get fanned out so each number stays readable and clickable. */
+const CROWDED = 30
+
+const pinIcon = (n: number, dx = 0, dy = 0) =>
+  L.divIcon({ className: 'pin', html: `<span>${n}</span>`, iconSize: [PIN, PIN], iconAnchor: [PIN / 2 - dx, PIN / 2 - dy] })
+
+/** Groups indexes of points that sit within `CROWDED` px of each other, transitively. */
+function crowdedGroups(points: L.Point[]): number[][] {
+  const seen = new Set<number>()
+  const groups: number[][] = []
+  points.forEach((_, start) => {
+    if (seen.has(start)) return
+    const group = [start]
+    seen.add(start)
+    for (let k = 0; k < group.length; k += 1) {
+      points.forEach((p, j) => {
+        if (!seen.has(j) && p.distanceTo(points[group[k]]) < CROWDED) {
+          seen.add(j)
+          group.push(j)
+        }
+      })
+    }
+    groups.push(group)
+  })
+  return groups
+}
+
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
@@ -34,10 +62,12 @@ export function TripMap({
   const markersRef = useRef(new Map<string, L.Marker>())
   const boundsRef = useRef<L.LatLngBounds | null>(null)
   const panelOpenRef = useRef(false)
+  const selectedRef = useRef(selected)
   const onSelectRef = useRef(onSelect)
 
   useEffect(() => {
     onSelectRef.current = onSelect
+    selectedRef.current = selected
   })
 
   useEffect(() => {
@@ -57,7 +87,7 @@ export function TripMap({
 
     trip.stops.forEach((stop, i) => {
       const marker = L.marker([stop.lat, stop.lng], {
-        icon: L.divIcon({ className: 'pin', html: `<span>${i + 1}</span>`, iconSize: [32, 32], iconAnchor: [16, 16] }),
+        icon: pinIcon(i + 1),
         title: stop.name,
         alt: stop.name,
         keyboard: true,
@@ -68,12 +98,45 @@ export function TripMap({
       markers.set(stop.id, marker)
     })
 
+    // Fan out crowded pins in a small ring, with a thin line back to where each stop really is.
+    const leaders = L.layerGroup().addTo(map)
+    const layout = () => {
+      leaders.clearLayers()
+      const at = trip.stops.map((s) => map.latLngToContainerPoint([s.lat, s.lng]))
+      for (const group of crowdedGroups(at)) {
+        const cx = group.reduce((sum, i) => sum + at[i].x, 0) / group.length
+        const cy = group.reduce((sum, i) => sum + at[i].y, 0) / group.length
+        // Room for the active pin's 1.18x scale plus a small gap between neighbors.
+        const radius = Math.max(30, (group.length * (PIN + 16)) / (2 * Math.PI))
+        group.forEach((i, k) => {
+          const stop = trip.stops[i]
+          const marker = markers.get(stop.id)
+          if (!marker) return
+          if (group.length === 1) {
+            marker.setIcon(pinIcon(i + 1))
+            return
+          }
+          const angle = -Math.PI / 2 + (2 * Math.PI * k) / group.length
+          const target = L.point(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle))
+          marker.setIcon(pinIcon(i + 1, target.x - at[i].x, target.y - at[i].y))
+          L.polyline([[stop.lat, stop.lng], map.containerPointToLatLng(target)], {
+            className: 'pin-leader',
+            weight: 1,
+            interactive: false,
+          }).addTo(leaders)
+        })
+      }
+      markers.forEach((marker, id) => marker.getElement()?.classList.toggle('is-active', id === selectedRef.current))
+    }
+    map.on('zoomend', layout)
+
     const points: L.LatLngExpression[] = [...trip.route, ...trip.stops.map((s): [number, number] => [s.lat, s.lng])]
     boundsRef.current = points.length ? L.latLngBounds(points) : null
     if (boundsRef.current) map.fitBounds(boundsRef.current, { padding: [PAD, PAD], maxZoom: 11 })
     else map.setView([20, 0], 2)
     mapRef.current = map
     panelOpenRef.current = false
+    layout()
 
     const resize = new ResizeObserver(() => map.invalidateSize())
     resize.observe(container)

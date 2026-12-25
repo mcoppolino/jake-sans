@@ -593,6 +593,34 @@ body:has(.shell)::after {
   animation: appear 0.35s var(--ease-out) both;
 }
 
+.shell-loading,
+.overlay-error {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 1.5rem;
+  color: var(--phosphor-dim);
+}
+
+.overlay-error {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--bg);
+}
+
+.overlay-error p {
+  max-width: 34ch;
+  margin: 0;
+  font-family: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
 .overlay-loading {
   z-index: 30;
   display: grid;
@@ -896,6 +924,11 @@ body:has(.shell)::after {
   place-items: center;
 }
 
+.map .pin-leader {
+  stroke: var(--phosphor);
+  stroke-opacity: 0.7;
+}
+
 .pin span {
   display: grid;
   place-items: center;
@@ -998,6 +1031,16 @@ body:has(.shell)::after {
   aspect-ratio: 3 / 2;
   object-fit: cover;
   background: var(--bg-lift);
+}
+
+.carousel-slide img.is-loading {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
 }
 
 .photo-missing {

@@ -63,7 +63,7 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   // Entry stage: access granted, no gift card.
   await typeCommand(page, 'submit demo')
   await expect(page.getByRole('status').filter({ hasText: 'ACCESS GRANTED' })).toBeVisible()
-  await expect(page.getByTestId('stage')).toHaveText('EXERCISE 1/3')
+  await expect(page.getByTestId('stage')).toHaveText('STAGE 1/3')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(terminal(page)).toContainText('dev@mock')
 
@@ -71,8 +71,8 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await typeCommand(page, 'submit demo')
   const card = page.getByRole('dialog', { name: 'Sample Trip A: Meridian Loop' })
   await expect(card).toBeVisible()
-  await expect(card).toContainText('Trip 1 of 3 decrypted')
-  await card.getByRole('button', { name: 'Open gift' }).click()
+  await expect(card).toContainText('Trip 1 of 3 unlocked')
+  await card.getByRole('button', { name: 'See the trip' }).click()
 
   const gift = page.getByTestId('gift-view')
   await expect(gift.getByRole('tab', { name: /Trip 1/ })).toHaveAttribute('aria-selected', 'true')
@@ -96,8 +96,8 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await expect(panel.getByRole('heading', { name: 'Lantern Key' }).first()).toBeVisible()
 
   await gift.getByRole('tab', { name: /Trip 2/ }).click()
-  await expect(gift.getByRole('heading', { name: 'Encrypted' })).toBeVisible()
-  await gift.getByRole('button', { name: '← terminal' }).click()
+  await expect(gift.getByRole('heading', { name: 'Locked' })).toBeVisible()
+  await gift.getByRole('button', { name: '← Terminal' }).click()
   await expect(gift).toHaveCount(0)
 
   // Exercise 2, then exercise 3 in three parts.
@@ -106,7 +106,7 @@ test('login → command → solves → gift → finale', async ({ page }) => {
 
   await typeCommand(page, 'submit demo')
   const part1 = page.getByRole('dialog', { name: 'Sample Trip C: Three-Part Crossing' })
-  await expect(part1).toContainText('part 1 of 3 decrypted')
+  await expect(part1).toContainText('part 1 of 3 unlocked')
   await part1.getByRole('button', { name: 'Back to terminal' }).click()
   await expect(page.locator('.meter-marks [data-state="partial"]')).toHaveCount(1)
 
@@ -114,27 +114,27 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Back to terminal' }).click()
   await typeCommand(page, 'submit demo')
   const last = page.getByRole('dialog', { name: 'Sample Trip C: Three-Part Crossing' })
-  await expect(last).toContainText('part 3 of 3 decrypted')
+  await expect(last).toContainText('part 3 of 3 unlocked')
   await expect(page.getByTestId('stage')).toHaveText('COMPLETE')
 
-  await last.getByRole('button', { name: 'Choose your trip' }).click()
+  await last.getByRole('button', { name: 'Pick a trip' }).click()
   const finale = page.getByTestId('finale')
-  await expect(finale.getByRole('heading', { name: 'Choose your trip' })).toBeVisible()
+  await expect(finale.getByRole('heading', { name: 'Pick your trip' })).toBeVisible()
   await expect(finale.getByRole('article')).toHaveCount(3)
-  await finale.getByRole('button', { name: 'Choose this trip' }).nth(1).click()
-  await page.getByRole('button', { name: 'Lock it in' }).click()
-  await expect(finale.getByRole('heading', { name: 'Locked in' })).toBeVisible()
-  await expect(finale).toContainText('Sample Trip B: The Long Weekend. Your pick has been sent.')
+  await finale.getByRole('button', { name: 'Pick this one' }).nth(1).click()
+  await page.getByRole('button', { name: 'Yes, this one' }).click()
+  await expect(finale.getByRole('heading', { name: 'Your pick' })).toBeVisible()
+  await expect(finale).toContainText('You picked Sample Trip B: The Long Weekend.')
 })
 
 test('a reload resumes the session without the boot log', async ({ page }) => {
   await logIn(page)
   await expect(terminal(page)).toContainText('guest@mock', { timeout: 15_000 })
   await typeCommand(page, 'submit demo')
-  await expect(page.getByTestId('stage')).toHaveText('EXERCISE 1/3')
+  await expect(page.getByTestId('stage')).toHaveText('STAGE 1/3')
 
   await page.reload()
-  await expect(terminal(page)).toContainText('session restored')
+  await expect(terminal(page)).toContainText('Welcome back')
   await expect(terminal(page)).not.toContainText('Mounted /home')
-  await expect(page.getByTestId('stage')).toHaveText('EXERCISE 1/3')
+  await expect(page.getByTestId('stage')).toHaveText('STAGE 1/3')
 })

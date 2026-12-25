@@ -70,21 +70,19 @@ export default function Finale({
       <header className="finale-head">
         <div className="finale-nav">
           <button type="button" className="btn btn-quiet" onClick={onBack}>
-            ← gift
+            ← Trips
           </button>
           <button type="button" className="btn btn-quiet" onClick={onClose}>
-            terminal
+            Terminal
           </button>
         </div>
         <h2 id="finale-title" ref={headingRef} tabIndex={-1}>
-          {chosenId ? 'Locked in' : 'Choose your trip'}
+          {chosenId ? 'Your pick' : 'Pick your trip'}
         </h2>
         <p className="finale-lede">
           {status.kind === 'done'
-            ? status.sent === false
-              ? `${status.trip.title}. Tell them your pick.`
-              : `${status.trip.title}. Your pick has been sent.`
-            : `Every trip is decrypted. Pick the one you want to take.`}
+            ? `You picked ${status.trip.title}.${status.sent === false ? ' Make sure you tell them.' : ''}`
+            : 'You unlocked every trip. Which one do you want to take?'}
         </p>
       </header>
 
@@ -110,7 +108,7 @@ export default function Finale({
                   disabled={status.kind === 'sending'}
                   onClick={() => setStatus({ kind: 'confirm', trip })}
                 >
-                  Choose this trip
+                  Pick this one
                 </button>
               )}
               {chosen && <p className="choice-badge">your pick</p>}
@@ -122,7 +120,7 @@ export default function Finale({
       {(status.kind === 'confirm' || status.kind === 'sending' || status.kind === 'error') && (
         <div className="confirm" role="alertdialog" aria-labelledby="confirm-title">
           <p id="confirm-title">
-            {status.kind === 'error' ? `Couldn't send your pick. Try again?` : `Lock in ${status.trip.title}?`}
+            {status.kind === 'error' ? "Couldn't save your pick. Try again?" : `Go with ${status.trip.title}?`}
           </p>
           <div className="confirm-actions">
             <button
@@ -132,7 +130,7 @@ export default function Finale({
               disabled={status.kind === 'sending'}
               onClick={() => void lockIn(status.trip)}
             >
-              {status.kind === 'sending' ? 'Sending…' : 'Lock it in'}
+              {status.kind === 'sending' ? 'Saving…' : 'Yes, this one'}
             </button>
             <button
               type="button"

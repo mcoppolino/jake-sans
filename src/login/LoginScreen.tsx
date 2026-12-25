@@ -21,11 +21,12 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 function loginError(err: unknown): LogLine {
   if (err instanceof ApiError) {
     if (err.kind === 'auth') return line('Login incorrect', 'err')
-    if (err.kind === 'rate') return line(`Too many attempts. Try again${err.retryAfter ? ` in ${err.retryAfter}s` : ' later'}.`, 'err')
-    if (err.kind === 'network') return line('login: no carrier, check your connection', 'err')
-    return line(`login: service unavailable (${err.status})`, 'err')
+    if (err.kind === 'rate') {
+      return line(`Too many tries. Wait ${err.retryAfter ? `${err.retryAfter} seconds` : 'a minute'} and try again.`, 'err')
+    }
+    if (err.kind === 'network') return line("Can't reach the server. Check your connection and try again.", 'err')
   }
-  return line('login: service unavailable', 'err')
+  return line("The server isn't responding. Try again in a minute.", 'err')
 }
 
 export default function LoginScreen({

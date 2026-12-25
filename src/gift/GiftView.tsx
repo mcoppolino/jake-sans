@@ -48,10 +48,10 @@ function StopPanel({
       <Markdown source={stop.body} />
       <nav className="stop-nav" aria-label="Other stops">
         <button type="button" className="btn btn-quiet" disabled={!prev} onClick={() => prev && onSelect(prev.id)}>
-          ← {prev?.name ?? 'start'}
+          {prev ? `← ${prev.name}` : 'First stop'}
         </button>
         <button type="button" className="btn btn-quiet" disabled={!next} onClick={() => next && onSelect(next.id)}>
-          {next?.name ?? 'end'} →
+          {next ? `${next.name} →` : 'Last stop'}
         </button>
       </nav>
     </aside>
@@ -94,7 +94,7 @@ function TripDetail({ trip }: { trip: UnlockedTrip }) {
         <p className="trip-season">{trip.season}</p>
         {lockedParts > 0 && trip.parts && (
           <p className="trip-parts">
-            Part {trip.parts.unlocked} of {trip.parts.total} decrypted. The rest of this route is still encrypted.
+            This is part {trip.parts.unlocked} of {trip.parts.total}. Solve the next part in the terminal to see the rest of the route.
           </p>
         )}
         <Markdown source={trip.summary} />
@@ -109,7 +109,7 @@ function TripDetail({ trip }: { trip: UnlockedTrip }) {
             </li>
           ))}
           {Array.from({ length: lockedParts }, (_, i) => (
-            <li key={`locked-${i}`} className="stop-locked" aria-label="Encrypted stop">
+            <li key={`locked-${i}`} className="stop-locked" aria-label="Locked stop">
               <span className="stop-num">?</span>
               <span className="stop-name" aria-hidden="true">
                 ▒▒▒▒▒▒▒▒▒
@@ -145,8 +145,8 @@ function LockedTrip({ index, onClose }: { index: number; onClose: () => void }) 
         </div>
       </div>
       <div className="trip-locked-copy">
-        <h2>Encrypted</h2>
-        <p>Solve exercise {index + 1} in the terminal to decrypt this trip.</p>
+        <h2>Locked</h2>
+        <p>Solve stage {index + 1} in the terminal to unlock this trip.</p>
         <button type="button" className="btn" onClick={onClose}>
           Back to terminal
         </button>
@@ -196,7 +196,7 @@ export default function GiftView({
     <div className="gift" role="dialog" aria-modal="true" aria-label="Gift" data-testid="gift-view">
       <header className="gift-bar">
         <button ref={closeRef} type="button" className="btn btn-quiet" onClick={onClose}>
-          ← terminal
+          ← Terminal
         </button>
         <div className="gift-tabs" role="tablist" aria-label="Trips">
           {trips.map((trip, i) => {
@@ -216,14 +216,14 @@ export default function GiftView({
                 onKeyDown={(e) => onTabKey(e, i)}
               >
                 Trip {i + 1}
-                <span className="tab-state">{state === 'locked' ? 'locked' : state === 'partial' ? 'partial' : ''}</span>
+                <span className="tab-state">{state === 'locked' ? 'locked' : state === 'partial' ? 'in progress' : ''}</span>
               </button>
             )
           })}
         </div>
         {finished && (
           <button type="button" className="btn btn-primary" onClick={onFinale}>
-            Choose your trip
+            Pick a trip
           </button>
         )}
       </header>

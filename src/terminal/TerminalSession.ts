@@ -52,7 +52,7 @@ const BOOT_LOG: readonly [status: string, text: string][] = [
   ['OK', 'Mounted /home'],
   ['OK', 'Started network link'],
   ['OK', 'Started virtual shell'],
-  ['OK', 'Reached target guest session'],
+  ['OK', 'Started login session'],
 ]
 
 const HISTORY_KEY = 'tty.history'
@@ -150,7 +150,7 @@ export class TerminalSession {
       const result = await pending
       if (this.disposed) return null
       if ('session' in result) {
-        if (!fresh) this.writeLine(`${C.dim}session restored${C.reset}`)
+        if (!fresh) this.writeLine(`${C.dim}Welcome back. Picking up where you left off.${C.reset}`)
         this.writeOutput(result.session.motd)
         this.promptText = result.session.prompt || this.promptText
         this.echo = !looksLikePasswordPrompt(this.promptText)
@@ -163,7 +163,7 @@ export class TerminalSession {
       }
       if (attempt === 0) {
         this.reportError(result.error)
-        this.writeLine(`${C.dim}retrying…${C.reset}`)
+        this.writeLine(`${C.dim}Trying again…${C.reset}`)
       }
       await sleep(Math.min(15_000, 3000 * (attempt + 1)))
       pending = load()
@@ -282,22 +282,22 @@ export class TerminalSession {
   /** Prints an error; returns true when the session is over. */
   private reportError(error: unknown): boolean {
     if (!(error instanceof ApiError)) {
-      this.writeLine(`${C.err}unexpected error${C.reset}`)
+      this.writeLine(`${C.err}Something went wrong. Try that again.${C.reset}`)
       return false
     }
     switch (error.kind) {
       case 'auth':
-        this.writeLine(`${C.err}session expired${C.reset}`)
-        setTimeout(() => this.opts.onAuthLost('session expired'), this.opts.reducedMotion ? 0 : 1200)
+        this.writeLine(`${C.err}Your session ended. Taking you back to the login screen…${C.reset}`)
+        setTimeout(() => this.opts.onAuthLost('Your session ended. Log in again to keep going.'), this.opts.reducedMotion ? 0 : 1500)
         return true
       case 'rate':
-        this.writeLine(`${C.warn}slow down: try again${error.retryAfter ? ` in ${error.retryAfter}s` : ' shortly'}${C.reset}`)
+        this.writeLine(`${C.warn}That's a lot of commands at once. Wait ${error.retryAfter ? `${error.retryAfter} seconds` : 'a few seconds'} and try again.${C.reset}`)
         return false
       case 'network':
-        this.writeLine(`${C.err}connection lost, try again${C.reset}`)
+        this.writeLine(`${C.err}Can't reach the server. Check your connection and try again.${C.reset}`)
         return false
       default:
-        this.writeLine(`${C.err}server error (${error.status})${C.reset}`)
+        this.writeLine(`${C.err}The server had a problem (${error.status}). Try that again.${C.reset}`)
         return false
     }
   }

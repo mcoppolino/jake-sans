@@ -93,14 +93,13 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
       const before = tripsRef.current
 
       if (event.exercise === 0) {
-        await Promise.all([session.playDecrypt('verifying credentials', 'access granted'), refresh()])
+        await Promise.all([session.playDecrypt('unlocking your gift', 'unlocked'), refresh()])
         setAccessGranted(true)
         return
       }
 
-      const total = before?.length ? `/${before.length}` : ''
-      const label = `decrypting gift ${event.exercise}${total}${event.part ? ` · part ${event.part}` : ''}`
-      const [, after] = await Promise.all([session.playDecrypt(label, 'gift decrypted'), refresh()])
+      const what = event.part ? `trip ${event.exercise}, part ${event.part}` : `trip ${event.exercise}`
+      const [, after] = await Promise.all([session.playDecrypt(`unlocking ${what}`, `${what} unlocked`), refresh()])
       const info = after ? findUnlock(before, after, event) : null
       if (info) {
         session.blur()
@@ -246,7 +245,7 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
       ? 'ACCESS'
       : finished || (total !== undefined && exercise > total)
         ? 'COMPLETE'
-        : `EXERCISE ${exercise}${total ? `/${total}` : ''}${progress.part ? ` · PART ${progress.part}` : ''}`
+        : `STAGE ${exercise}${total ? `/${total}` : ''}${progress.part ? ` · PART ${progress.part}` : ''}`
   const showGift = exercise >= 1 && !!trips?.length
   const decrypted = trips?.filter((t) => tripState(t) !== 'locked').length ?? 0
 
@@ -263,9 +262,9 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
               type="button"
               className="meter"
               onClick={() => (finished ? openFinale() : openGift())}
-              aria-label={`Gift: ${decrypted} of ${trips.length} trips decrypted. Open gift.`}
+              aria-label={`${decrypted} of ${trips.length} trips unlocked. Open trips.`}
             >
-              <span className="meter-label">gift</span>
+              <span className="meter-label">trips</span>
               <span className="meter-marks" aria-hidden="true">
                 {trips.map((t) => (
                   <span key={t.id} data-state={tripState(t)}>
@@ -307,7 +306,7 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
           />
           {!touchFocused && (
             <button type="button" className="tap-to-type" onClick={() => touchInputRef.current?.focus()}>
-              tap to type
+              Tap to type
             </button>
           )}
           <div className="touch-keys" role="toolbar" aria-label="Terminal keys">
@@ -324,7 +323,7 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
               </button>
             ))}
             <button type="button" title="Paste" onPointerDown={(e) => e.preventDefault()} onClick={() => void pasteTouch()}>
-              paste
+              Paste
             </button>
           </div>
         </form>
@@ -344,7 +343,7 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
       )}
 
       {view !== 'terminal' && trips && (
-        <Suspense fallback={<div className="overlay-loading">decrypting…</div>}>
+        <Suspense fallback={<div className="overlay-loading">Loading…</div>}>
           {view === 'gift' ? (
             <GiftView
               trips={trips}

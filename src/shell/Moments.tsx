@@ -47,7 +47,7 @@ export function AccessGranted({ onDone }: { onDone: () => void }) {
       <p className="access-title">
         <ScrambleText text="ACCESS GRANTED" duration={700} />
       </p>
-      <p className="access-sub">Your gift is encrypted on this machine. Each exercise decrypts a piece of it.</p>
+      <p className="access-sub">You're in. Each stage you solve from here unlocks a trip.</p>
     </div>
   )
 }
@@ -71,8 +71,8 @@ export function UnlockCard({
   const primary = useRef<HTMLButtonElement>(null)
   const fresh = new Set(newStopIds)
   const status = part && trip.parts
-    ? `Trip ${index + 1} of ${total} · part ${part} of ${trip.parts.total} decrypted`
-    : `Trip ${index + 1} of ${total} decrypted`
+    ? `Trip ${index + 1} of ${total}, part ${part} of ${trip.parts.total} unlocked`
+    : `Trip ${index + 1} of ${total} unlocked`
 
   useEffect(() => {
     primary.current?.focus({ preventScroll: true })
@@ -102,15 +102,15 @@ export function UnlockCard({
         {finished ? (
           <>
             <button ref={primary} type="button" className="btn btn-primary" onClick={onFinale}>
-              Choose your trip
+              Pick a trip
             </button>
             <button type="button" className="btn" onClick={onOpen}>
-              View gift
+              See all trips
             </button>
           </>
         ) : (
           <button ref={primary} type="button" className="btn btn-primary" onClick={onOpen}>
-            Open gift
+            See the trip
           </button>
         )}
         <button type="button" className="btn btn-quiet" onClick={onClose}>

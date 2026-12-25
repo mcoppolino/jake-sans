@@ -8,7 +8,7 @@ function Slide({ photo }: { photo: Photo }) {
     <>
       {failed ? (
         <div className="photo-missing" role="img" aria-label={photo.alt}>
-          image unavailable
+          Couldn't load this photo.
         </div>
       ) : (
         <img

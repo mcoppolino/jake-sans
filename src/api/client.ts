@@ -61,7 +61,7 @@ export interface ApiClientOptions {
 
 export interface ApiClient {
   hasSession(): boolean
-  login(password: string): Promise<LoginResponse>
+  login(username: string, password: string): Promise<LoginResponse>
   session(): Promise<SessionResponse>
   exec(line: string): Promise<ExecResponse>
   gift(): Promise<GiftResponse>
@@ -134,9 +134,9 @@ export function createApiClient({ base, store, fetch: fetchImpl, timeoutMs = 20_
   return {
     hasSession: () => store.get() !== null,
 
-    login: (password) =>
+    login: (username, password) =>
       queued(async () => {
-        const res = await request<LoginResponse>('POST', '/api/login', { password })
+        const res = await request<LoginResponse>('POST', '/api/login', { username, password })
         store.set(res.token)
         return res
       }),

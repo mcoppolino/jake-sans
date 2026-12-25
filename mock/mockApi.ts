@@ -13,7 +13,8 @@ interface State {
 }
 
 const LATENCY_MS = 120
-/** Fictional dev-only password; the real one only exists in the private API. */
+/** Placeholder dev-only credentials; the real ones only exist in the private API. */
+export const MOCK_USERNAME = 'user'
 export const MOCK_PASSWORD = 'mock'
 const C = { green: '\x1b[1;32m', blue: '\x1b[1;34m', dim: '\x1b[2m', amber: '\x1b[33m', reset: '\x1b[0m' }
 
@@ -151,7 +152,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
 
   if (route === 'POST /api/login') {
     const body = await readJson(req)
-    if (body.password !== MOCK_PASSWORD) return send(res, 401, { error: 'Login incorrect' })
+    if (body.username !== MOCK_USERNAME || body.password !== MOCK_PASSWORD) return send(res, 401, { error: 'Login incorrect' })
     const state = { e: 0, p: 0 }
     return send(res, 200, { token: encode(state), motd: motd(state) })
   }

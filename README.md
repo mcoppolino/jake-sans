@@ -15,7 +15,7 @@ npm run dev
 ```
 
 `npm run dev` serves a mock API from the Vite dev server (`mock/`), with fictional
-placeholder data and the password `mock`. The mock is server middleware only and never
+placeholder data and the placeholder login `user` / `mock`. The mock is server middleware only and never
 ships in the bundle.
 
 ## Test
@@ -32,6 +32,8 @@ npm run test:e2e       # headless end-to-end run against a mock-mode production 
 npm run lint
 VITE_API_BASE=https://<api-host> npm run build   # outputs dist/
 npm run check:dist                               # fails if mock content reached dist/
+# Optionally add private strings to check for, one per line:
+# CHECK_DIST_FORBID="$(cat ~/private-strings.txt)" npm run check:dist
 ```
 
 Without `VITE_API_BASE` the build shows the offline splash.

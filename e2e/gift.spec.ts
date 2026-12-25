@@ -22,9 +22,9 @@ async function typeCommand(page: Page, line: string) {
 
 const terminal = (page: Page) => page.locator('.term .xterm-rows')
 
-async function logIn(page: Page, password = 'mock') {
+async function logIn(page: Page, password = 'mock', username = 'user') {
   await page.goto('./')
-  await page.getByRole('textbox', { name: 'Login' }).fill('user')
+  await page.getByRole('textbox', { name: 'Login' }).fill(username)
   await page.keyboard.press('Enter')
   await page.getByLabel('Password').fill(password)
   await page.keyboard.press('Enter')
@@ -36,9 +36,14 @@ test.beforeEach(async ({ page }) => {
   )
 })
 
-test('a wrong password is refused like a real tty', async ({ page }) => {
-  await logIn(page, 'hunter2')
+test('a wrong password or username is refused like a real tty', async ({ page }) => {
+  await logIn(page, 'mock', 'nobody')
   await expect(page.getByText('Login incorrect')).toBeVisible()
+  await page.getByRole('textbox', { name: 'Login' }).fill('user')
+  await page.keyboard.press('Enter')
+  await page.getByLabel('Password').fill('hunter2')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Login incorrect')).toHaveCount(2)
   await expect(page.getByRole('textbox', { name: 'Login' })).toBeFocused()
   await expect(page.locator('.term')).toHaveCount(0)
 })

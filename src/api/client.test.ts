@@ -43,8 +43,13 @@ describe('api client', () => {
   it('logs in, stores the token and joins the base url', async () => {
     const { api, store, calls } = setup(() => json(200, { token: 't1', motd: 'hi' }))
 
-    await expect(api.login('pw')).resolves.toEqual({ token: 't1', motd: 'hi' })
-    expect(calls[0]).toMatchObject({ url: 'https://api.example.test/api/login', method: 'POST', auth: null, body: { password: 'pw' } })
+    await expect(api.login('someone', 'pw')).resolves.toEqual({ token: 't1', motd: 'hi' })
+    expect(calls[0]).toMatchObject({
+      url: 'https://api.example.test/api/login',
+      method: 'POST',
+      auth: null,
+      body: { username: 'someone', password: 'pw' },
+    })
     expect(store.get()).toBe('t1')
     expect(api.hasSession()).toBe(true)
   })
@@ -52,7 +57,7 @@ describe('api client', () => {
   it('surfaces the server message on a failed login without storing anything', async () => {
     const { api, store } = setup(() => json(401, { error: 'Login incorrect' }))
 
-    const err = await api.login('nope').catch((e: unknown) => e)
+    const err = await api.login('someone', 'nope').catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect(err).toMatchObject({ kind: 'auth', status: 401, message: 'Login incorrect' })
     expect(store.get()).toBeNull()
@@ -61,7 +66,7 @@ describe('api client', () => {
   it('reports rate limiting with Retry-After seconds', async () => {
     const { api } = setup(() => json(429, { error: 'Too many attempts' }, { 'Retry-After': '30' }))
 
-    await expect(api.login('x')).rejects.toMatchObject({ kind: 'rate', status: 429, retryAfter: 30 })
+    await expect(api.login('someone', 'x')).rejects.toMatchObject({ kind: 'rate', status: 429, retryAfter: 30 })
   })
 
   it('sends the bearer token and stores the rotated token from every exec', async () => {

@@ -44,6 +44,7 @@ export default function LoginScreen({
   ])
   const [stage, setStage] = useState<Stage>('login')
   const [value, setValue] = useState('')
+  const usernameRef = useRef('')
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -63,7 +64,8 @@ export default function LoginScreen({
 
     if (stage === 'login') {
       append(line(`vm login: ${typed}`))
-      if (typed.trim()) setStage('password')
+      usernameRef.current = typed.trim()
+      if (usernameRef.current) setStage('password')
       return
     }
 
@@ -72,7 +74,7 @@ export default function LoginScreen({
       setStage('wait')
       const started = Date.now()
       try {
-        await api.login(typed)
+        await api.login(usernameRef.current, typed)
         onLogin()
       } catch (err) {
         await sleep(Math.max(0, FAIL_DELAY_MS - (Date.now() - started)))

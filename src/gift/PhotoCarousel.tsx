@@ -20,7 +20,18 @@ function Slide({ photo }: { photo: Photo }) {
           onError={() => setFailed(true)}
         />
       )}
-      <figcaption>{photo.credit}</figcaption>
+      <figcaption>
+        {photo.credit}
+        {photo.license && ` · ${photo.license}`}
+        {photo.source && /^https?:\/\//.test(photo.source) && (
+          <>
+            {' · '}
+            <a href={photo.source} target="_blank" rel="noopener noreferrer">
+              source
+            </a>
+          </>
+        )}
+      </figcaption>
     </>
   )
 }

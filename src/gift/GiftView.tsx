@@ -6,6 +6,8 @@ import { Markdown } from './Markdown'
 import { PhotoCarousel } from './PhotoCarousel'
 import { TripMap } from './TripMap'
 
+const nightsLabel = (n: number) => (n === 0 ? 'day trip' : `${n} ${n === 1 ? 'night' : 'nights'}`)
+
 function StopPanel({
   trip,
   stopId,
@@ -40,7 +42,7 @@ function StopPanel({
         </button>
       </div>
       <p className="stop-meta">
-        Stop {index + 1} of {trip.stops.length} · {stop.nights} {stop.nights === 1 ? 'night' : 'nights'}
+        Stop {index + 1} of {trip.stops.length} · {nightsLabel(stop.nights)}
       </p>
       <PhotoCarousel key={stop.id} photos={stop.photos} />
       <Markdown source={stop.body} />
@@ -87,8 +89,9 @@ function TripDetail({ trip }: { trip: UnlockedTrip }) {
       <section className="trip-info">
         <h2>{trip.title}</h2>
         <p className="trip-meta">
-          {trip.season} · {trip.days} days · {trip.stops.length} {trip.stops.length === 1 ? 'stop' : 'stops'}
+          {trip.days} days · {trip.stops.length} {trip.stops.length === 1 ? 'stop' : 'stops'}
         </p>
+        <p className="trip-season">{trip.season}</p>
         {lockedParts > 0 && trip.parts && (
           <p className="trip-parts">
             Part {trip.parts.unlocked} of {trip.parts.total} decrypted. The rest of this route is still encrypted.
@@ -101,9 +104,7 @@ function TripDetail({ trip }: { trip: UnlockedTrip }) {
               <button type="button" aria-pressed={selected === stop.id} onClick={() => select(stop.id)}>
                 <span className="stop-num">{i + 1}</span>
                 <span className="stop-name">{stop.name}</span>
-                <span className="stop-nights">
-                  {stop.nights} {stop.nights === 1 ? 'night' : 'nights'}
-                </span>
+                <span className="stop-nights">{nightsLabel(stop.nights)}</span>
               </button>
             </li>
           ))}

@@ -3,7 +3,7 @@ import { Terminal, type ITheme } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import { ApiError, type ApiClient } from '../api/client'
 import type { SessionResponse, SolvedEvent } from '../api/types'
-import { visibleWidth } from './ansi'
+import { stripAnsi, visibleWidth } from './ansi'
 import { LineEditor } from './lineEditor'
 
 export const KEYS = {
@@ -77,8 +77,11 @@ export interface TerminalSessionOptions {
   onSolved: (events: SolvedEvent[]) => Promise<void>
   onAuthLost: (message: string) => void
   onBusyChange?: (busy: boolean) => void
-  onPrompt?: () => void
+  onPrompt?: (echo: boolean) => void
 }
+
+// Fallback when the server doesn't say (e.g. a session restored mid-`su`).
+const looksLikePasswordPrompt = (prompt: string) => /password[^:]*:\s*$/i.test(stripAnsi(prompt))
 
 /** Owns the xterm instance, the line editor and the request loop for one shell session. */
 export class TerminalSession {
@@ -88,6 +91,7 @@ export class TerminalSession {
   private readonly opts: TerminalSessionOptions
   private readonly resizeObserver: ResizeObserver
   private promptText = '$ '
+  private echo = true
   private disposed = false
 
   constructor(opts: TerminalSessionOptions) {
@@ -149,6 +153,7 @@ export class TerminalSession {
         if (!fresh) this.writeLine(`${C.dim}session restored${C.reset}`)
         this.writeOutput(result.session.motd)
         this.promptText = result.session.prompt || this.promptText
+        this.echo = !looksLikePasswordPrompt(this.promptText)
         this.showPrompt()
         return result.session
       }
@@ -234,8 +239,8 @@ export class TerminalSession {
 
   private showPrompt(): void {
     if (this.disposed) return
-    this.editor.prompt(this.promptText)
-    this.opts.onPrompt?.()
+    this.editor.prompt(this.promptText, { echo: this.echo })
+    this.opts.onPrompt?.(this.echo)
   }
 
   private async boot(): Promise<void> {
@@ -263,6 +268,7 @@ export class TerminalSession {
       if (this.disposed) return
       this.writeOutput(res.output)
       if (res.prompt) this.promptText = res.prompt
+      this.echo = res.echo ?? !looksLikePasswordPrompt(this.promptText)
       const solved = (res.events ?? []).filter((e): e is SolvedEvent => e.type === 'solved')
       if (solved.length) await this.opts.onSolved(solved)
     } catch (error) {

@@ -95,9 +95,8 @@ export default function Finale({
             <article key={trip.id} className="choice" data-chosen={chosen} data-dimmed={!!chosenId && !chosen}>
               <RouteGlyph trip={trip} />
               <h3>{trip.title}</h3>
-              <p className="trip-meta">
-                {trip.season} · {trip.days} days
-              </p>
+              <p className="trip-meta">{trip.days} days</p>
+              <p className="trip-season">{trip.season}</p>
               <Markdown source={trip.summary} />
               <ol className="choice-stops">
                 {trip.stops.map((stop) => (

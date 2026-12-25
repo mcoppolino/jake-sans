@@ -27,6 +27,8 @@ export interface ExecResponse {
   output: string
   prompt: string
   token: string
+  /** False while the server waits for a password: the next line must not be shown or saved. */
+  echo?: boolean
   events?: ExecEvent[]
 }
 
@@ -34,6 +36,9 @@ export interface Photo {
   url: string
   alt: string
   credit: string
+  license?: string
+  /** Page the photo came from, for attribution. */
+  source?: string
 }
 
 export interface Stop {

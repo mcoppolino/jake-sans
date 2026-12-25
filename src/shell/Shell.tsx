@@ -63,6 +63,7 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
   const [view, setView] = useState<View>('terminal')
   const [giftTab, setGiftTab] = useState(0)
   const [touchFocused, setTouchFocused] = useState(false)
+  const [secretInput, setSecretInput] = useState(false)
 
   const touch = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, [])
   useVisualViewport()
@@ -134,7 +135,8 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
         onSolved: (events) => handlers.current.onSolved(events),
         onAuthLost: (message) => handlers.current.onExit(message),
         onBusyChange: setBusy,
-        onPrompt: () => {
+        onPrompt: (echo) => {
+          setSecretInput(!echo)
           const input = touchInputRef.current
           if (input?.value) session?.syncTouchLine(input.value, input.selectionStart ?? input.value.length)
         },
@@ -237,13 +239,14 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
 
   const finished = allComplete(trips)
   const exercise = progress?.exercise ?? 0
+  const total = trips?.length
   const stage = !progress
     ? '…'
     : exercise === 0
       ? 'ACCESS'
-      : finished
+      : finished || (total !== undefined && exercise > total)
         ? 'COMPLETE'
-        : `EXERCISE ${trips ? Math.min(exercise, trips.length) : exercise}${trips ? `/${trips.length}` : ''}`
+        : `EXERCISE ${exercise}${total ? `/${total}` : ''}${progress.part ? ` · PART ${progress.part}` : ''}`
   const showGift = exercise >= 1 && !!trips?.length
   const decrypted = trips?.filter((t) => tripState(t) !== 'locked').length ?? 0
 
@@ -289,6 +292,8 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
           <input
             ref={touchInputRef}
             className="touch-input"
+            // Password prompts use a masked native field so the on-screen keyboard skips suggestions.
+            type={secretInput ? 'password' : 'text'}
             aria-label="Command"
             autoCapitalize="off"
             autoCorrect="off"

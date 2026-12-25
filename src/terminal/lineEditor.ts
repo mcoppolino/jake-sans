@@ -32,6 +32,8 @@ export class LineEditor {
   private promptWidth = 0
   private offset = 0
   private active = false
+  /** Password entry: keystrokes are kept but never drawn or recorded in history. */
+  private secret = false
   private pending = ''
   private historyIndex = 0
   private draft: string[] = []
@@ -66,7 +68,8 @@ export class LineEditor {
   }
 
   /** Prints a fresh prompt, starts accepting input and replays any typeahead. */
-  prompt(text: string): void {
+  prompt(text: string, { echo = true }: { echo?: boolean } = {}): void {
+    this.secret = !echo
     this.promptText = text
     this.promptWidth = visibleWidth(text)
     this.chars = []
@@ -153,11 +156,11 @@ export class LineEditor {
 
   private submit(): void {
     const line = this.line
-    const end = this.promptWidth + this.chars.length
+    const end = this.promptWidth + this.shownLength
     let out = this.moveTo(this.offset, end)
     out += end > 0 && end % this.cols === 0 ? '\r' : '\r\n'
     this.write(out)
-    if (line.trim() && this.history[this.history.length - 1] !== line) {
+    if (!this.secret && line.trim() && this.history[this.history.length - 1] !== line) {
       this.history.push(line)
       if (this.history.length > this.historyLimit) this.history.shift()
     }
@@ -174,7 +177,7 @@ export class LineEditor {
         if (this.cursor > 0) this.splice(this.cursor - 1, this.cursor)
         return
       case '\x03': // Ctrl+C
-        this.write(`${this.moveTo(this.offset, this.promptWidth + this.chars.length)}^C\r\n`)
+        this.write(`${this.moveTo(this.offset, this.promptWidth + this.shownLength)}^C\r\n`)
         this.pending = ''
         this.prompt(this.promptText)
         return
@@ -216,6 +219,7 @@ export class LineEditor {
   }
 
   private escape(seq: string): void {
+    if (this.secret) return
     const final = seq[seq.length - 1]
     const modified = /;\d/.test(seq) || seq === '\x1bb' || seq === '\x1bf'
     if (seq === '\x1bb' || (modified && final === 'D')) return this.moveCursor(this.wordStart())
@@ -244,6 +248,11 @@ export class LineEditor {
 
   private insert(text: string): void {
     const added = Array.from(text)
+    if (this.secret) {
+      this.chars.splice(this.cursor, 0, ...added)
+      this.cursor += added.length
+      return
+    }
     if (this.cursor === this.chars.length) {
       this.chars.push(...added)
       this.cursor = this.chars.length
@@ -268,12 +277,14 @@ export class LineEditor {
     const next = Math.max(0, Math.min(index, this.chars.length))
     if (next === this.cursor) return
     this.cursor = next
+    if (this.secret) return
     const target = this.promptWidth + next
     this.write(this.moveTo(this.offset, target))
     this.offset = target
   }
 
   private historyStep(direction: -1 | 1): void {
+    if (this.secret) return
     const next = this.historyIndex + direction
     if (next < 0 || next > this.history.length) return
     if (this.historyIndex === this.history.length) this.draft = this.chars
@@ -298,16 +309,23 @@ export class LineEditor {
   }
 
   private clearScreen(): void {
-    const end = this.promptWidth + this.chars.length
-    let out = `\x1b[H\x1b[2J\x1b[3J${this.promptText}${this.chars.join('')}${this.settle(end, true)}`
+    const end = this.promptWidth + this.shownLength
+    let out = `\x1b[H\x1b[2J\x1b[3J${this.promptText}${this.secret ? '' : this.chars.join('')}${this.settle(end, true)}`
     this.offset = end
-    out += this.moveTo(end, this.promptWidth + this.cursor)
-    this.offset = this.promptWidth + this.cursor
+    if (!this.secret) {
+      out += this.moveTo(end, this.promptWidth + this.cursor)
+      this.offset = this.promptWidth + this.cursor
+    }
     this.write(out)
+  }
+
+  private get shownLength(): number {
+    return this.secret ? 0 : this.chars.length
   }
 
   /** Rewrites the input from its first character and restores the cursor. */
   private redraw(): void {
+    if (this.secret) return
     const start = this.promptWidth
     const end = start + this.chars.length
     let out = `${this.moveTo(this.offset, start)}\x1b[J${this.chars.join('')}`

@@ -170,6 +170,19 @@ describe('LineEditor', () => {
     expect(h.editor.line).toBe('next')
   })
 
+  it('hides password input and keeps it out of history', async () => {
+    const h = harness()
+    h.editor.prompt('$ ')
+    h.editor.feed('su root\r')
+    h.editor.prompt('Password: ', { echo: false })
+    h.editor.feed('hunter2' + LEFT + UP + '\x7f' + '2\r')
+
+    expect(h.submitted).toEqual(['su root', 'hunter2'])
+    expect(h.editor.getHistory()).toEqual(['su root'])
+    expect(await h.screen()).toEqual(['$ su root', 'Password: '])
+    expect(await h.cursor()).toEqual([0, 2])
+  })
+
   it('ignores ANSI colors in the prompt when positioning the cursor', async () => {
     const h = harness()
     h.editor.prompt('\x1b[32mguest@vm\x1b[0m:~$ ')

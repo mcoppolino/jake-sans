@@ -89,9 +89,8 @@ export function UnlockCard({
         <ScrambleText text={trip.title} delay={150} />
       </h2>
       <p className="unlock-status">{status}</p>
-      <p className="unlock-meta">
-        {trip.season} · {trip.days} days
-      </p>
+      <p className="unlock-meta">{trip.days} days</p>
+      <p className="trip-season">{trip.season}</p>
       <ol className="unlock-route" aria-label="Stops">
         {trip.stops.map((stop) => (
           <li key={stop.id} className={fresh.has(stop.id) ? 'is-new' : undefined}>

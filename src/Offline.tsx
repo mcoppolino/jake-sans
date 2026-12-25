@@ -16,7 +16,7 @@ const LINE_GAP_S = 0.45
 export default function Offline() {
   return (
     <main className="screen">
-      <div className="terminal">
+      <div className="splash">
         <div className="log" aria-hidden="true">
           {BOOT.map(([time, label, status], i) => {
             const prefix = `[${time.padStart(8)}] ${label} ${'.'.repeat(LABEL_WIDTH - label.length)} `

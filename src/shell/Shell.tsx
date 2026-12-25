@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { ApiError, type ApiClient } from '../api/client'
 import { isUnlocked, type Progress, type SolvedEvent, type Trip } from '../api/types'
 import { ErrorBoundary } from '../ErrorBoundary'
+import { loadTildeFont } from '../fonts'
 import { prefersReducedMotion } from '../motion'
 import { KEYS, TerminalSession } from '../terminal/TerminalSession'
 import { AccessGranted, UnlockCard } from './Moments'
@@ -152,7 +153,10 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
     let session: TerminalSession | null = null
     const fontSize = window.innerWidth < 640 ? 19 : window.innerWidth < 1100 ? 22 : 24
 
-    const fontReady = document.fonts?.load(`${fontSize}px VT323`).catch(() => undefined) ?? Promise.resolve()
+    const fontReady = Promise.all([
+      document.fonts?.load(`${fontSize}px VT323`).catch(() => undefined),
+      loadTildeFont(),
+    ])
     void fontReady.then(async () => {
       if (cancelled) return
       session = new TerminalSession({
@@ -331,9 +335,11 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
 
       <div
         className="term"
-        ref={containerRef}
         onClick={() => (touch ? touchInputRef.current?.focus({ preventScroll: true }) : sessionRef.current?.focus())}
-      />
+      >
+        {/* No padding here: xterm's fit reads this element's size to work out rows and columns. */}
+        <div className="term-host" ref={containerRef} />
+      </div>
 
       {touch && (
         <form className="touchbar" onSubmit={submitTouch}>

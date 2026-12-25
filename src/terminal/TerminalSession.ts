@@ -104,7 +104,7 @@ export class TerminalSession {
     this.opts = opts
     this.term = new Terminal({
       theme: THEME,
-      fontFamily: "'VT323', ui-monospace, Menlo, monospace",
+      fontFamily: "'VT Tilde', 'VT323', ui-monospace, Menlo, monospace",
       fontSize: opts.fontSize,
       lineHeight: 1.12,
       // Keeps dim and dark ANSI colors from the server readable on the dark background.

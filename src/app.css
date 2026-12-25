@@ -497,6 +497,15 @@ body:has(.shell)::after {
   animation: drop-in 0.7s var(--ease-out) both;
 }
 
+.unlock-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  background: rgb(4 8 5 / 0.94);
+  animation: appear 0.3s var(--ease-out) both;
+}
+
 .unlock-title {
   margin: 0;
   font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
@@ -689,11 +698,15 @@ body:has(.shell)::after {
 
 .trip-season {
   max-width: 60ch;
-  margin: 0.35rem 0 0;
+  margin: 0.5rem 0 0;
   font-family: var(--text);
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: var(--phosphor-dim);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.trip-season strong {
+  color: var(--phosphor);
 }
 
 .trip-parts {
@@ -1390,6 +1403,18 @@ body:has(.shell)::after {
 
   .trip-locked-art {
     grid-template-columns: 1fr;
+  }
+
+  /* Full width with a solid backdrop so terminal text doesn't show around the card. */
+  .unlock {
+    left: 0;
+    width: 100%;
+    translate: none;
+    border-inline: 0;
+  }
+
+  .unlock-backdrop {
+    display: block;
   }
 }
 

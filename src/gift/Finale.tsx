@@ -94,7 +94,9 @@ export default function Finale({
               <RouteGlyph trip={trip} />
               <h3>{trip.title}</h3>
               <p className="trip-meta">{trip.days} days</p>
-              <p className="trip-season">{trip.season}</p>
+              <p className="trip-season">
+                <strong>When to go.</strong> {trip.season}
+              </p>
               <Markdown source={trip.summary} />
               <ol className="choice-stops">
                 {trip.stops.map((stop) => (

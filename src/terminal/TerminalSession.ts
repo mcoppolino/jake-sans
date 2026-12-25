@@ -5,6 +5,7 @@ import { ApiError, type ApiClient } from '../api/client'
 import type { SessionResponse, SolvedEvent } from '../api/types'
 import { stripAnsi, visibleWidth } from './ansi'
 import { applyCompletion, formatColumns } from './complete'
+import { wrapText } from './wrap'
 import { LineEditor } from './lineEditor'
 
 export const KEYS = {
@@ -233,11 +234,11 @@ export class TerminalSession {
   }
 
   writeLine(text: string): void {
-    this.write(`${text}\r\n`)
+    this.write(`${wrapText(text, this.term.cols)}\r\n`)
   }
 
-  /** A short in-terminal progress bar used for unlock moments. */
-  async playDecrypt(label: string, done: string): Promise<void> {
+  /** A short in-terminal progress bar for unlock moments; it clears itself when done. */
+  async playDecrypt(label: string): Promise<void> {
     const width = Math.max(8, Math.min(24, this.term.cols - visibleWidth(label) - 2))
     const steps = this.opts.reducedMotion ? 1 : width
     for (let i = 1; i <= steps && !this.disposed; i += 1) {
@@ -245,7 +246,7 @@ export class TerminalSession {
       this.write(`\r\x1b[K${label} ${C.ok}${'▓'.repeat(filled)}${C.dim}${'░'.repeat(width - filled)}${C.reset}`)
       await sleep(this.opts.reducedMotion ? 0 : 55)
     }
-    this.write(`\r\x1b[K${C.ok}${done}${C.reset}\r\n`)
+    this.write('\r\x1b[K')
   }
 
   dispose(): void {
@@ -261,7 +262,7 @@ export class TerminalSession {
 
   private writeOutput(text: string): void {
     if (!text) return
-    this.write(text)
+    this.write(wrapText(text, this.term.cols))
     if (visibleWidth(text) > 0) this.write('\r\n')
   }
 

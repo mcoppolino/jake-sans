@@ -91,7 +91,9 @@ function TripDetail({ trip }: { trip: UnlockedTrip }) {
         <p className="trip-meta">
           {trip.days} days · {trip.stops.length} {trip.stops.length === 1 ? 'stop' : 'stops'}
         </p>
-        <p className="trip-season">{trip.season}</p>
+        <p className="trip-season">
+          <strong>When to go.</strong> {trip.season}
+        </p>
         {lockedParts > 0 && trip.parts && (
           <p className="trip-parts">
             This is part {trip.parts.unlocked} of {trip.parts.total}. Solve the next part in the terminal to see the rest of the route.
@@ -215,8 +217,12 @@ export default function GiftView({
                 onClick={() => onTab(i)}
                 onKeyDown={(e) => onTabKey(e, i)}
               >
-                Trip {i + 1}
-                <span className="tab-state">{state === 'locked' ? 'locked' : state === 'partial' ? 'in progress' : ''}</span>
+                {isUnlocked(trip) ? trip.title : `Trip ${i + 1}`}
+                {state !== 'complete' && (
+                  <span className="tab-state">
+                    {isUnlocked(trip) && trip.parts ? `part ${trip.parts.unlocked} of ${trip.parts.total}` : '(locked)'}
+                  </span>
+                )}
               </button>
             )
           })}

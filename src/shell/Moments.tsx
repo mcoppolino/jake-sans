@@ -71,7 +71,7 @@ export function UnlockCard({
   const primary = useRef<HTMLButtonElement>(null)
   const fresh = new Set(newStopIds)
   const status = part && trip.parts
-    ? `Trip ${index + 1} of ${total}, part ${part} of ${trip.parts.total} unlocked`
+    ? `Part ${part} of ${trip.parts.total} unlocked`
     : `Trip ${index + 1} of ${total} unlocked`
 
   useEffect(() => {
@@ -84,39 +84,44 @@ export function UnlockCard({
   }, [onClose])
 
   return (
-    <section className="unlock" role="dialog" aria-modal="false" aria-labelledby="unlock-title">
-      <h2 id="unlock-title" className="unlock-title">
-        <ScrambleText text={trip.title} delay={150} />
-      </h2>
-      <p className="unlock-status">{status}</p>
-      <p className="unlock-meta">{trip.days} days</p>
-      <p className="trip-season">{trip.season}</p>
-      <ol className="unlock-route" aria-label="Stops">
-        {trip.stops.map((stop) => (
-          <li key={stop.id} className={fresh.has(stop.id) ? 'is-new' : undefined}>
-            {stop.name}
-          </li>
-        ))}
-      </ol>
-      <div className="unlock-actions">
-        {finished ? (
-          <>
-            <button ref={primary} type="button" className="btn btn-primary" onClick={onFinale}>
-              Pick a trip
+    <>
+      <div className="unlock-backdrop" aria-hidden="true" onClick={onClose} />
+      <section className="unlock" role="dialog" aria-modal="false" aria-labelledby="unlock-title">
+        <h2 id="unlock-title" className="unlock-title">
+          <ScrambleText text={trip.title} delay={150} />
+        </h2>
+        <p className="unlock-status">{status}</p>
+        <p className="unlock-meta">{trip.days} days</p>
+        <p className="trip-season">
+          <strong>When to go.</strong> {trip.season}
+        </p>
+        <ol className="unlock-route" aria-label="Stops">
+          {trip.stops.map((stop) => (
+            <li key={stop.id} className={fresh.has(stop.id) ? 'is-new' : undefined}>
+              {stop.name}
+            </li>
+          ))}
+        </ol>
+        <div className="unlock-actions">
+          {finished ? (
+            <>
+              <button ref={primary} type="button" className="btn btn-primary" onClick={onFinale}>
+                Pick a trip
+              </button>
+              <button type="button" className="btn" onClick={onOpen}>
+                See all trips
+              </button>
+            </>
+          ) : (
+            <button ref={primary} type="button" className="btn btn-primary" onClick={onOpen}>
+              See the trip
             </button>
-            <button type="button" className="btn" onClick={onOpen}>
-              See all trips
-            </button>
-          </>
-        ) : (
-          <button ref={primary} type="button" className="btn btn-primary" onClick={onOpen}>
-            See the trip
+          )}
+          <button type="button" className="btn btn-quiet" onClick={onClose}>
+            Back to terminal
           </button>
-        )}
-        <button type="button" className="btn btn-quiet" onClick={onClose}>
-          Back to terminal
-        </button>
-      </div>
-    </section>
+        </div>
+      </section>
+    </>
   )
 }

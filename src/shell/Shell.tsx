@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ApiError, type ApiClient } from '../api/client'
-import type { Progress, SolvedEvent, Trip } from '../api/types'
+import { isUnlocked, type Progress, type SolvedEvent, type Trip } from '../api/types'
 import { prefersReducedMotion } from '../motion'
 import { KEYS, TerminalSession } from '../terminal/TerminalSession'
 import { AccessGranted, UnlockCard } from './Moments'
@@ -29,6 +29,12 @@ const SYMBOL_KEYS: readonly TouchKey[] = [
   { label: '^C', title: 'Cancel line', key: KEYS.interrupt },
   { label: '^L', title: 'Clear screen', key: KEYS.clear },
 ]
+
+/** Parts in a multi-part stage; the trip only reports it once its first part is unlocked. */
+function partsTotal(trips: readonly Trip[] | null, exercise: number): number {
+  const trip = trips?.[exercise - 1]
+  return trip && isUnlocked(trip) && trip.parts ? trip.parts.total : 3
+}
 
 function useVisualViewport() {
   useEffect(() => {
@@ -97,13 +103,13 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
       const before = tripsRef.current
 
       if (event.exercise === 0) {
-        await Promise.all([session.playDecrypt('unlocking your gift', 'unlocked'), refresh()])
+        await Promise.all([session.playDecrypt('unlocking your trips'), refresh()])
         setAccessGranted(true)
         return
       }
 
-      const what = event.part ? `trip ${event.exercise}, part ${event.part}` : `trip ${event.exercise}`
-      const [, after] = await Promise.all([session.playDecrypt(`unlocking ${what}`, `${what} unlocked`), refresh()])
+      const what = event.part ? `part ${event.part} of ${partsTotal(before, event.exercise)}` : `trip ${event.exercise}`
+      const [, after] = await Promise.all([session.playDecrypt(`unlocking ${what}`), refresh()])
       const info = after ? findUnlock(before, after, event) : null
       if (info) {
         session.blur()
@@ -265,10 +271,10 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
   const stage = !progress
     ? '…'
     : exercise === 0
-      ? 'ACCESS'
+      ? 'STAGE 0'
       : finished || (total !== undefined && exercise > total)
         ? 'COMPLETE'
-        : `STAGE ${exercise}${total ? `/${total}` : ''}${progress.part ? ` · PART ${progress.part}` : ''}`
+        : `STAGE ${exercise}${total ? `/${total}` : ''}${progress.part ? ` · PART ${progress.part} OF ${partsTotal(trips, exercise)}` : ''}`
   const showGift = exercise >= 1 && !!trips?.length
   const decrypted = trips?.filter((t) => tripState(t) !== 'locked').length ?? 0
 

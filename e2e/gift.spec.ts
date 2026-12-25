@@ -51,7 +51,7 @@ test('a wrong password or username is refused like a real tty', async ({ page })
 test('login → command → solves → gift → finale', async ({ page }) => {
   await logIn(page)
   await expect(terminal(page)).toContainText('guest@mock', { timeout: 15_000 })
-  await expect(page.getByTestId('stage')).toHaveText('ACCESS')
+  await expect(page.getByTestId('stage')).toHaveText('STAGE 0')
 
   await typeCommand(page, 'whoami')
   await expect(terminal(page)).toContainText('whoami')
@@ -84,7 +84,8 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await card.getByRole('button', { name: 'See the trip' }).click()
 
   const gift = page.getByTestId('gift-view')
-  await expect(gift.getByRole('tab', { name: /Trip 1/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(gift.getByRole('tab', { name: 'Sample Trip A: Meridian Loop' })).toHaveAttribute('aria-selected', 'true')
+  await expect(gift.getByRole('tab', { name: 'Trip 2 (locked)' })).toBeVisible()
   await expect(gift.getByRole('heading', { name: 'Sample Trip A: Meridian Loop' })).toBeVisible()
   await expect(gift.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap')
   await expect(gift.locator('.pin')).toHaveCount(3)
@@ -115,7 +116,7 @@ test('login → command → solves → gift → finale', async ({ page }) => {
 
   await typeCommand(page, 'submit demo')
   const part1 = page.getByRole('dialog', { name: 'Sample Trip C: Three-Part Crossing' })
-  await expect(part1).toContainText('part 1 of 3 unlocked')
+  await expect(part1).toContainText('Part 1 of 3 unlocked')
   await part1.getByRole('button', { name: 'Back to terminal' }).click()
   await expect(page.locator('.meter-marks [data-state="partial"]')).toHaveCount(1)
 
@@ -123,7 +124,7 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Back to terminal' }).click()
   await typeCommand(page, 'submit demo')
   const last = page.getByRole('dialog', { name: 'Sample Trip C: Three-Part Crossing' })
-  await expect(last).toContainText('part 3 of 3 unlocked')
+  await expect(last).toContainText('Part 3 of 3 unlocked')
   await expect(page.getByTestId('stage')).toHaveText('COMPLETE')
 
   await last.getByRole('button', { name: 'Pick a trip' }).click()

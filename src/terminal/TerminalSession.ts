@@ -4,6 +4,7 @@ import '@xterm/xterm/css/xterm.css'
 import { ApiError, type ApiClient } from '../api/client'
 import type { SessionResponse, SolvedEvent } from '../api/types'
 import { stripAnsi, visibleWidth } from './ansi'
+import { applyCompletion, formatColumns } from './complete'
 import { LineEditor } from './lineEditor'
 
 export const KEYS = {
@@ -78,6 +79,8 @@ export interface TerminalSessionOptions {
   onAuthLost: (message: string) => void
   onBusyChange?: (busy: boolean) => void
   onPrompt?: (echo: boolean) => void
+  /** The input line changed without a keystroke (e.g. Tab completion), for the touch input proxy. */
+  onLineChange?: (line: string, cursor: number) => void
 }
 
 // Fallback when the server doesn't say (e.g. a session restored mid-`su`).
@@ -92,6 +95,8 @@ export class TerminalSession {
   private readonly resizeObserver: ResizeObserver
   private promptText = '$ '
   private echo = true
+  private completing = false
+  private touchSubmitPending = false
   private disposed = false
 
   constructor(opts: TerminalSessionOptions) {
@@ -120,6 +125,7 @@ export class TerminalSession {
       history: loadHistory(),
       write: (data) => this.write(data),
       submit: (line) => void this.execute(line),
+      tab: (before, after) => void this.complete(before, after),
     })
 
     if (opts.touch && this.term.textarea) {
@@ -202,7 +208,8 @@ export class TerminalSession {
 
   /** Mirrors the touch proxy input into the terminal line. */
   syncTouchLine(value: string, cursor: number): void {
-    this.editor.replaceLine(value, cursor)
+    // While a completion is in flight the terminal line is the source of truth.
+    if (!this.completing) this.editor.replaceLine(value, cursor)
   }
 
   /** Sends a key from the touch key bar and returns the resulting line for the proxy input. */
@@ -213,6 +220,10 @@ export class TerminalSession {
 
   submitTouchLine(value: string): void {
     if (!this.editor.isActive) return
+    if (this.completing) {
+      this.touchSubmitPending = true
+      return
+    }
     this.editor.replaceLine(value)
     this.editor.feed('\r')
   }
@@ -269,6 +280,40 @@ export class TerminalSession {
       await sleep(fast ? 0 : 170 + Math.random() * 140)
     }
     this.writeLine('')
+  }
+
+  private async complete(before: string, after: string): Promise<void> {
+    if (this.completing || !this.echo) return
+    const line = before + after
+    const cursor = Array.from(before).length
+    this.completing = true
+    this.editor.hold()
+    try {
+      const res = await Promise.race([this.opts.api.complete(before), sleep(3000).then(() => null)])
+      // The touch input can still change the line while keys are held; never overwrite that.
+      const unchanged = this.editor.isActive && this.editor.line === line && this.editor.cursorIndex === cursor
+      if (this.disposed || !res || !unchanged) return
+      const result = applyCompletion(before, after, res)
+      if (result?.kind === 'replace') this.editor.replaceLine(result.line, result.cursor)
+      else if (result?.kind === 'list') this.editor.printAbove(formatColumns(result.items, this.term.cols))
+    } catch (error) {
+      // Completion is best effort; only a lost session needs the user's attention.
+      if (error instanceof ApiError && error.kind === 'auth' && !this.disposed) {
+        this.editor.deactivate()
+        this.write('\r\n')
+        this.reportError(error)
+      }
+    } finally {
+      this.completing = false
+      // Replaying held keys can start another completion; that one finishes the job.
+      this.editor.release()
+      if (!this.completing && this.touchSubmitPending) {
+        this.touchSubmitPending = false
+        this.editor.feed('\r')
+      } else if (!this.completing && this.editor.isActive) {
+        this.opts.onLineChange?.(this.editor.line, this.editor.cursorIndex)
+      }
+    }
   }
 
   private async execute(line: string): Promise<void> {

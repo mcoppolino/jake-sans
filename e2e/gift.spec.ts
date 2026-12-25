@@ -136,6 +136,29 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await expect(finale).toContainText('You picked Sample Trip B: The Long Weekend.')
 })
 
+test('Tab completes command and file names and lists choices', async ({ page }) => {
+  await logIn(page)
+  await expect(terminal(page)).toContainText('guest@mock', { timeout: 15_000 })
+  const touch = await isTouch(page)
+  const tab = () =>
+    touch
+      ? page.getByRole('button', { name: 'Complete the command or file name' }).click()
+      : page.keyboard.press('Tab')
+  if (touch) await page.locator('.touch-input').focus()
+  else await page.locator('.term').click()
+
+  await page.keyboard.type('c')
+  await tab()
+  await expect(terminal(page)).toContainText(/cat\s+clear/)
+  await page.keyboard.type('a')
+  await tab()
+  if (touch) await expect(page.locator('.touch-input')).toHaveValue('cat ')
+  await page.keyboard.type('RE')
+  await tab()
+  await page.keyboard.press('Enter')
+  await expect(terminal(page)).toContainText('Mock server for local development.')
+})
+
 test('a reload resumes the session without the boot log', async ({ page }) => {
   await logIn(page)
   await expect(terminal(page)).toContainText('guest@mock', { timeout: 15_000 })

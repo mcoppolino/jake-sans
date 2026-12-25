@@ -4,6 +4,8 @@ export interface LineEditorOptions {
   cols: number
   write: (data: string) => void
   submit: (line: string) => void
+  /** Tab pressed: text before and after the cursor. Not called at password prompts. */
+  tab?: (before: string, after: string) => void
   history?: readonly string[]
   historyLimit?: number
 }
@@ -23,6 +25,7 @@ export class LineEditor {
   private cols: number
   private readonly write: (data: string) => void
   private readonly onSubmit: (line: string) => void
+  private readonly onTab?: (before: string, after: string) => void
   private readonly historyLimit: number
   private readonly history: string[]
 
@@ -34,14 +37,17 @@ export class LineEditor {
   private active = false
   /** Password entry: keystrokes are kept but never drawn or recorded in history. */
   private secret = false
+  /** While true, keystrokes queue up (e.g. during a Tab completion request) and replay on release. */
+  private held = false
   private pending = ''
   private historyIndex = 0
   private draft: string[] = []
 
-  constructor({ cols, write, submit, history = [], historyLimit = 200 }: LineEditorOptions) {
+  constructor({ cols, write, submit, tab, history = [], historyLimit = 200 }: LineEditorOptions) {
     this.cols = Math.max(1, cols)
     this.write = write
     this.onSubmit = submit
+    this.onTab = tab
     this.historyLimit = historyLimit
     this.history = history.slice(-historyLimit)
     this.historyIndex = this.history.length
@@ -85,17 +91,34 @@ export class LineEditor {
   /** Stops accepting input without submitting, e.g. while the session is torn down. */
   deactivate(): void {
     this.active = false
+    this.held = false
     this.pending = ''
   }
 
   /** Feeds raw terminal input (keystrokes, escape sequences or pasted text). */
+  /** Queues keystrokes until `release`, so typing during an async step isn't lost or reordered. */
+  hold(): void {
+    this.held = true
+  }
+
+  release(): void {
+    if (!this.held) return
+    this.held = false
+    if (this.active) this.drainPending()
+  }
+
   feed(data: string): void {
-    if (!this.active) {
+    if (!this.active || this.held) {
       this.pending += data
       return
     }
     let i = 0
     while (i < data.length) {
+      if (this.held) {
+        // A keystroke (Tab) started an async step: keep the rest for after it.
+        this.pending = data.slice(i) + this.pending
+        return
+      }
       const ch = data[i]
 
       if (ch === '\x1b') {
@@ -139,6 +162,21 @@ export class LineEditor {
     this.redraw()
   }
 
+  /** Prints text on its own lines below the input, then redraws the prompt and input under it. */
+  printAbove(text: string): void {
+    if (!this.active) return
+    const end = this.promptWidth + this.shownLength
+    let out = this.moveTo(this.offset, end)
+    out += end > 0 && end % this.cols === 0 ? '\r' : '\r\n'
+    out += text.replace(/\r?\n/g, '\r\n')
+    if (!text.endsWith('\n')) out += '\r\n'
+    out += this.promptText + (this.secret ? '' : this.chars.join(''))
+    out += this.settle(end, true)
+    out += this.moveTo(end, this.promptWidth + (this.secret ? 0 : this.cursor))
+    this.offset = this.promptWidth + (this.secret ? 0 : this.cursor)
+    this.write(out)
+  }
+
   /** Types `text` as the whole line and presses enter. */
   run(text: string): boolean {
     if (!this.active) return false
@@ -180,6 +218,9 @@ export class LineEditor {
         this.write(`${this.moveTo(this.offset, this.promptWidth + this.shownLength)}^C\r\n`)
         this.pending = ''
         this.prompt(this.promptText)
+        return
+      case '\t':
+        if (!this.secret) this.onTab?.(this.chars.slice(0, this.cursor).join(''), this.chars.slice(this.cursor).join(''))
         return
       case '\x0c': // Ctrl+L
         this.clearScreen()

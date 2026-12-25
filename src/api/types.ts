@@ -32,6 +32,11 @@ export interface ExecResponse {
   events?: ExecEvent[]
 }
 
+export interface CompleteResponse {
+  candidates: string[]
+  common: string
+}
+
 export interface Photo {
   url: string
   alt: string

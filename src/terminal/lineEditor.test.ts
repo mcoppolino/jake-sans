@@ -183,6 +183,32 @@ describe('LineEditor', () => {
     expect(await h.cursor()).toEqual([0, 2])
   })
 
+  it('reports Tab with the text around the cursor and prints a list above the prompt', async () => {
+    const h = harness(30)
+    const tabs: [string, string][] = []
+    const editor = new LineEditor({ cols: 30, write: (d) => h.term.write(d), submit: () => {}, tab: (b, a) => tabs.push([b, a]) })
+    editor.prompt('$ ')
+    editor.feed('cat ab' + LEFT + '\t')
+    expect(tabs).toEqual([['cat a', 'b']])
+
+    editor.printAbove('alpha  beta')
+    await new Promise<void>((r) => h.term.write('', r))
+    expect(await h.screen()).toEqual(['$ cat ab', 'alpha  beta', '$ cat ab'])
+    expect(await h.cursor()).toEqual([7, 2])
+
+    editor.hold()
+    editor.feed('x\r')
+    expect(editor.line).toBe('cat ab')
+    editor.replaceLine('cat abc.txt ', 12)
+    editor.release()
+    expect(editor.line).toBe('')
+    expect(editor.getHistory()).toEqual(['cat abc.txt x'])
+
+    editor.prompt('Password: ', { echo: false })
+    editor.feed('se\t')
+    expect(tabs).toHaveLength(1)
+  })
+
   it('ignores ANSI colors in the prompt when positioning the cursor', async () => {
     const h = harness()
     h.editor.prompt('\x1b[32mguest@vm\x1b[0m:~$ ')

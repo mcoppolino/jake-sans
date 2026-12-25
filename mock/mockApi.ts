@@ -90,6 +90,19 @@ function exec(s: State, line: string): { output: string; next: State; events?: E
   }
 }
 
+const COMMANDS = ['help', 'ls', 'cat', 'pwd', 'whoami', 'echo', 'clear', 'hint', 'submit']
+const FILES = ['README']
+
+function complete(line: string) {
+  const token = /[^\s|;&<>]*$/.exec(line)?.[0] ?? ''
+  const head = line.slice(0, line.length - token.length)
+  const pool = /(^|[|;&])\s*$/.test(head) ? COMMANDS : FILES
+  const candidates = pool.filter((c) => c.startsWith(token)).sort()
+  let common = candidates[0] ?? ''
+  for (const c of candidates) while (!c.startsWith(common)) common = common.slice(0, -1)
+  return { candidates, common }
+}
+
 function gift(s: State): Trip[] {
   return MOCK_TRIPS.map((trip, i) => {
     const stage = i + 1
@@ -175,6 +188,10 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
         token: encode(result.next),
         ...(result.events?.length ? { events: result.events } : {}),
       })
+    }
+    case 'POST /api/complete': {
+      const body = await readJson(req)
+      return send(res, 200, complete(typeof body.line === 'string' ? body.line : ''))
     }
     case 'GET /api/gift':
       return send(res, 200, { trips: gift(state) })

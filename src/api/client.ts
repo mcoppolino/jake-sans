@@ -1,4 +1,4 @@
-import type { ExecResponse, GiftResponse, LoginResponse, SessionResponse } from './types'
+import type { CompleteResponse, ExecResponse, GiftResponse, LoginResponse, SessionResponse } from './types'
 
 export type ApiErrorKind = 'auth' | 'rate' | 'network' | 'server'
 
@@ -65,6 +65,8 @@ export interface ApiClient {
   session(): Promise<SessionResponse>
   exec(line: string): Promise<ExecResponse>
   gift(): Promise<GiftResponse>
+  /** Tab completion for the last word of `line`. */
+  complete(line: string): Promise<CompleteResponse>
   /** Reports the finale choice. Resolves false when the server has no such endpoint. */
   choose(tripId: string): Promise<boolean>
   logout(): void
@@ -151,6 +153,13 @@ export function createApiClient({ base, store, fetch: fetchImpl, timeoutMs = 20_
       }),
 
     gift: () => queued(() => request<GiftResponse>('GET', '/api/gift', undefined, true)),
+
+    complete: (line) =>
+      queued(async () => {
+        const res = await request<Partial<CompleteResponse>>('POST', '/api/complete', { line }, true)
+        const candidates = Array.isArray(res.candidates) ? res.candidates.filter((c) => typeof c === 'string') : []
+        return { candidates, common: typeof res.common === 'string' ? res.common : '' }
+      }),
 
     choose: (tripId) =>
       queued(async () => {

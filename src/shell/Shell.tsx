@@ -20,6 +20,7 @@ const ARROW_KEYS: readonly TouchKey[] = [
   { label: '↓', title: 'Next command', key: KEYS.down },
   { label: '←', title: 'Cursor left', key: KEYS.left },
   { label: '→', title: 'Cursor right', key: KEYS.right },
+  { label: 'Tab', title: 'Complete the command or file name', key: '\t' },
 ]
 
 // Characters that sit on the second or third page of most phone keyboards.
@@ -137,6 +138,12 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
         onSolved: (events) => handlers.current.onSolved(events),
         onAuthLost: (message) => handlers.current.onExit(message),
         onBusyChange: setBusy,
+        onLineChange: (line, cursor) => {
+          const input = touchInputRef.current
+          if (!input) return
+          input.value = line
+          input.setSelectionRange(cursor, cursor)
+        },
         onPrompt: (echo) => {
           setSecretInput(!echo)
           const input = touchInputRef.current

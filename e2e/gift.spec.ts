@@ -160,6 +160,30 @@ test('Tab completes command and file names and lists choices', async ({ page }) 
   await expect(terminal(page)).toContainText('Mock server for local development.')
 })
 
+test('Ctrl+C cancels a password prompt on the server', async ({ page }) => {
+  await logIn(page)
+  await expect(terminal(page)).toContainText('guest@mock', { timeout: 15_000 })
+  const touch = await isTouch(page)
+  await typeCommand(page, 'su root')
+  await expect(terminal(page)).toContainText('Password:')
+
+  if (touch) {
+    await page.locator('.touch-input').focus()
+    await page.keyboard.type('hunt')
+    await page.getByRole('button', { name: 'Cancel line' }).click()
+  } else {
+    await page.keyboard.type('hunt')
+    await page.keyboard.press('Control+c')
+  }
+  await expect(terminal(page)).toContainText(/Password: \^C\s*guest@mock:~\$/)
+
+  // Back at the shell: this runs as a command rather than being taken as a password.
+  await typeCommand(page, 'whoami')
+  await expect(terminal(page)).toContainText(/\$ whoami\s*guest\s*guest@mock/)
+  await expect(terminal(page)).not.toContainText('Authentication failure')
+  await expect(terminal(page)).not.toContainText('hunt')
+})
+
 test('a reload resumes the session without the boot log', async ({ page }) => {
   await logIn(page)
   await expect(terminal(page)).toContainText('guest@mock', { timeout: 15_000 })

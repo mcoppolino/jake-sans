@@ -124,6 +124,20 @@ describe('LineEditor', () => {
     expect(await h.cursor()).toEqual([2, 1])
   })
 
+  it('hands Ctrl+C to the interrupt handler instead of re-prompting locally', async () => {
+    const h = harness()
+    let interrupts = 0
+    const editor = new LineEditor({ cols: 20, write: (d) => h.term.write(d), submit: () => {}, interrupt: () => interrupts++ })
+    editor.prompt('Password: ', { echo: false })
+    editor.feed('secret\x03')
+    await new Promise<void>((r) => h.term.write('', r))
+
+    expect(interrupts).toBe(1)
+    expect(editor.isActive).toBe(false)
+    expect(editor.line).toBe('')
+    expect(await h.screen()).toEqual(['Password: ^C'])
+  })
+
   it('clears the screen on Ctrl+L and keeps the current input', async () => {
     const h = harness()
     h.editor.prompt('$ ')

@@ -64,6 +64,8 @@ export interface ApiClient {
   login(username: string, password: string): Promise<LoginResponse>
   session(): Promise<SessionResponse>
   exec(line: string): Promise<ExecResponse>
+  /** Ctrl+C: cancels a pending password prompt or pager on the server. */
+  interrupt(): Promise<ExecResponse>
   gift(): Promise<GiftResponse>
   /** Tab completion for the last word of `line`. */
   complete(line: string): Promise<CompleteResponse>
@@ -148,6 +150,13 @@ export function createApiClient({ base, store, fetch: fetchImpl, timeoutMs = 20_
     exec: (line) =>
       queued(async () => {
         const res = await request<ExecResponse>('POST', '/api/exec', { line }, true)
+        if (typeof res.token === 'string' && res.token) store.set(res.token)
+        return res
+      }),
+
+    interrupt: () =>
+      queued(async () => {
+        const res = await request<ExecResponse>('POST', '/api/exec', { line: '', signal: 'INT' }, true)
         if (typeof res.token === 'string' && res.token) store.set(res.token)
         return res
       }),

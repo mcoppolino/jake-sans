@@ -85,6 +85,8 @@ export interface TerminalSessionOptions {
 }
 
 // Fallback when the server doesn't say (e.g. a session restored mid-`su`).
+const PAGER_PROMPT = /\(END\)\s*$|^:\s*$/
+
 const looksLikePasswordPrompt = (prompt: string) => /password[^:]*:\s*$/i.test(stripAnsi(prompt))
 
 /** Owns the xterm instance, the line editor and the request loop for one shell session. */
@@ -127,6 +129,7 @@ export class TerminalSession {
       write: (data) => this.write(data),
       submit: (line) => void this.execute(line),
       tab: (before, after) => void this.complete(before, after),
+      interrupt: () => void this.interrupt(),
     })
 
     if (opts.touch && this.term.textarea) {
@@ -281,6 +284,25 @@ export class TerminalSession {
       await sleep(fast ? 0 : 170 + Math.random() * 140)
     }
     this.writeLine('')
+  }
+
+  /** Ctrl+C. A pending password prompt or pager lives on the server, so the server cancels it. */
+  private async interrupt(): Promise<void> {
+    const pending = !this.echo || PAGER_PROMPT.test(stripAnsi(this.promptText))
+    if (!pending) return this.showPrompt()
+    this.opts.onBusyChange?.(true)
+    try {
+      const res = await this.opts.api.interrupt()
+      if (this.disposed) return
+      this.writeOutput(res.output)
+      if (res.prompt) this.promptText = res.prompt
+      this.echo = res.echo ?? !looksLikePasswordPrompt(this.promptText)
+    } catch (error) {
+      if (this.reportError(error)) return
+    } finally {
+      this.opts.onBusyChange?.(false)
+    }
+    this.showPrompt()
   }
 
   private async complete(before: string, after: string): Promise<void> {

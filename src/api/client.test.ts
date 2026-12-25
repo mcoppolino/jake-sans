@@ -83,6 +83,15 @@ describe('api client', () => {
     expect(store.get()).toBe('t3')
   })
 
+  it('sends Ctrl+C as an INT signal through exec and keeps the rotated token', async () => {
+    const { api, store, calls } = setup(() => json(200, { output: '', prompt: '$ ', token: 't2', echo: true }))
+    store.set('t1')
+
+    await expect(api.interrupt()).resolves.toMatchObject({ prompt: '$ ', echo: true })
+    expect(calls[0]).toMatchObject({ url: 'https://api.example.test/api/exec', auth: 'Bearer t1', body: { line: '', signal: 'INT' } })
+    expect(store.get()).toBe('t2')
+  })
+
   it('serializes concurrent calls so each one uses the latest token', async () => {
     const { api, store, calls } = setup(async (call, i) => {
       await new Promise((r) => setTimeout(r, i === 0 ? 20 : 0))

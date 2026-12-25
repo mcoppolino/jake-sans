@@ -10,6 +10,8 @@ interface State {
   e: number
   /** Parts already decrypted on the current multi-part trip. */
   p: number
+  /** Set while `su` waits for a password. */
+  w?: 1
 }
 
 const LATENCY_MS = 120
@@ -32,7 +34,7 @@ function decode(header: string | undefined): State | null {
 }
 
 const user = (s: State) => (s.e === 0 ? 'guest' : 'dev')
-const prompt = (s: State) => `${C.green}${user(s)}@mock${C.reset}:${C.blue}~${C.reset}$ `
+const prompt = (s: State) => (s.w ? 'Password: ' : `${C.green}${user(s)}@mock${C.reset}:${C.blue}~${C.reset}$ `)
 
 function motd(s: State): string {
   const stage = s.e === 0 ? 'entry' : s.e > MOCK_TRIPS.length ? 'complete' : `${s.e}/${MOCK_TRIPS.length}`
@@ -66,7 +68,9 @@ function exec(s: State, line: string): { output: string; next: State; events?: E
     case '':
       return { output: '', next: s }
     case 'help':
-      return { output: 'commands: help ls cat pwd whoami echo clear hint submit\n', next: s }
+      return { output: 'commands: help ls cat pwd whoami echo clear hint submit su\n', next: s }
+    case 'su':
+      return { output: '', next: { ...s, w: 1 } }
     case 'ls':
       return { output: 'README\n', next: s }
     case 'cat':
@@ -90,7 +94,7 @@ function exec(s: State, line: string): { output: string; next: State; events?: E
   }
 }
 
-const COMMANDS = ['help', 'ls', 'cat', 'pwd', 'whoami', 'echo', 'clear', 'hint', 'submit']
+const COMMANDS = ['help', 'ls', 'cat', 'pwd', 'whoami', 'echo', 'clear', 'hint', 'submit', 'su']
 const FILES = ['README']
 
 function complete(line: string) {
@@ -181,11 +185,18 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     }
     case 'POST /api/exec': {
       const body = await readJson(req)
-      const result = exec(state, typeof body.line === 'string' ? body.line : '')
+      const { w, ...idle } = state
+      const result: { output: string; next: State; events?: ExecEvent[] } =
+        body.signal === 'INT'
+          ? { output: '', next: idle }
+          : w
+            ? { output: 'su: Authentication failure\n', next: idle }
+            : exec(state, typeof body.line === 'string' ? body.line : '')
       return send(res, 200, {
         output: result.output,
         prompt: prompt(result.next),
         token: encode(result.next),
+        echo: !result.next.w,
         ...(result.events?.length ? { events: result.events } : {}),
       })
     }

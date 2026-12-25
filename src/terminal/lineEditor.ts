@@ -6,6 +6,8 @@ export interface LineEditorOptions {
   submit: (line: string) => void
   /** Tab pressed: text before and after the cursor. Not called at password prompts. */
   tab?: (before: string, after: string) => void
+  /** Ctrl+C after `^C` is printed. Without it the editor re-prompts locally, like bash at its own prompt. */
+  interrupt?: () => void
   history?: readonly string[]
   historyLimit?: number
 }
@@ -26,6 +28,7 @@ export class LineEditor {
   private readonly write: (data: string) => void
   private readonly onSubmit: (line: string) => void
   private readonly onTab?: (before: string, after: string) => void
+  private readonly onInterrupt?: () => void
   private readonly historyLimit: number
   private readonly history: string[]
 
@@ -43,11 +46,12 @@ export class LineEditor {
   private historyIndex = 0
   private draft: string[] = []
 
-  constructor({ cols, write, submit, tab, history = [], historyLimit = 200 }: LineEditorOptions) {
+  constructor({ cols, write, submit, tab, interrupt, history = [], historyLimit = 200 }: LineEditorOptions) {
     this.cols = Math.max(1, cols)
     this.write = write
     this.onSubmit = submit
     this.onTab = tab
+    this.onInterrupt = interrupt
     this.historyLimit = historyLimit
     this.history = history.slice(-historyLimit)
     this.historyIndex = this.history.length
@@ -217,7 +221,14 @@ export class LineEditor {
       case '\x03': // Ctrl+C
         this.write(`${this.moveTo(this.offset, this.promptWidth + this.shownLength)}^C\r\n`)
         this.pending = ''
-        this.prompt(this.promptText)
+        if (!this.onInterrupt) {
+          this.prompt(this.promptText)
+          return
+        }
+        this.active = false
+        this.chars = []
+        this.cursor = 0
+        this.onInterrupt()
         return
       case '\t':
         if (!this.secret) this.onTab?.(this.chars.slice(0, this.cursor).join(''), this.chars.slice(this.cursor).join(''))

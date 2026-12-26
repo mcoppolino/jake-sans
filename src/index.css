@@ -7,7 +7,7 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   color-scheme: dark;
-  font-family: 'VT323', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-family: 'VT Tilde', 'VT323', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   color: var(--phosphor);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -42,7 +42,7 @@ body::after {
   padding: clamp(1.25rem, 5vw, 4rem);
 }
 
-.terminal {
+.splash {
   width: min(100%, 44rem);
   text-shadow: var(--glow);
 }
@@ -66,7 +66,7 @@ body::after {
   color: var(--phosphor);
 }
 
-h1 {
+.screen h1 {
   margin: 0 0 0.35em;
   font-size: clamp(3rem, 1.4rem + 7.5vw, 6rem);
   font-weight: 400;

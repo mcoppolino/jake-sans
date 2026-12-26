@@ -1,45 +1,59 @@
-import type { CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { api, API_BASE } from './api'
+import { ErrorBoundary } from './ErrorBoundary'
+import LoginScreen from './login/LoginScreen'
+import Offline from './Offline'
 
-type BootEntry = readonly [time: string, label: string, status: string]
+const loadShell = () => import('./shell/Shell')
+const Shell = lazy(loadShell)
 
-const BOOT: readonly BootEntry[] = [
-  ['0.000', 'boot', 'cold start'],
-  ['0.142', 'mem check', 'ok'],
-  ['0.388', 'link', 'no carrier'],
-  ['0.517', 'session', 'locked'],
-]
+type Phase = { name: 'offline' } | { name: 'login'; notice?: string } | { name: 'shell'; fresh: boolean }
 
-const LABEL_WIDTH = 13
-const LINE_START_S = 0.3
-const LINE_GAP_S = 0.45
+function initialPhase(): Phase {
+  if (!API_BASE) return { name: 'offline' }
+  return api.hasSession() ? { name: 'shell', fresh: false } : { name: 'login' }
+}
 
 export default function App() {
-  return (
-    <main className="screen">
-      <div className="terminal">
-        <div className="log" aria-hidden="true">
-          {BOOT.map(([time, label, status], i) => {
-            const prefix = `[${time.padStart(8)}] ${label} ${'.'.repeat(LABEL_WIDTH - label.length)} `
-            return (
-              <span
-                key={label}
-                style={{
-                  '--n': prefix.length + status.length,
-                  '--d': `${LINE_START_S + i * LINE_GAP_S}s`,
-                } as CSSProperties}
-              >
-                {prefix}
-                <b>{status}</b>
-              </span>
-            )
-          })}
-        </div>
-        <h1>SYSTEM OFFLINE</h1>
-        <p className="note">check back soon.</p>
-        <p className="prompt" aria-hidden="true">
-          $ <span className="cursor" />
-        </p>
-      </div>
-    </main>
-  )
+  const [phase, setPhase] = useState<Phase>(initialPhase)
+
+  const exit = useCallback((notice?: string) => {
+    api.logout()
+    setPhase({ name: 'login', notice })
+  }, [])
+
+  useEffect(() => {
+    // Warm the terminal chunk while the visitor is still at the login prompt.
+    if (phase.name === 'login') void loadShell()
+  }, [phase.name])
+
+  switch (phase.name) {
+    case 'offline':
+      return <Offline />
+    case 'login':
+      return <LoginScreen api={api} notice={phase.notice} onLogin={() => setPhase({ name: 'shell', fresh: true })} />
+    case 'shell':
+      return (
+        <ErrorBoundary
+          fallback={() => (
+            <div className="overlay-error" role="alert">
+              <p>Something went wrong loading the terminal.</p>
+              <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+                Reload
+              </button>
+            </div>
+          )}
+        >
+          <Suspense
+            fallback={
+              <div className="shell-loading" aria-busy="true">
+                Loading…
+              </div>
+            }
+          >
+            <Shell api={api} fresh={phase.fresh} onExit={exit} />
+          </Suspense>
+        </ErrorBoundary>
+      )
+  }
 }

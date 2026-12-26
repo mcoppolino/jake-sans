@@ -6,6 +6,7 @@ import { loadTildeFont } from '../fonts'
 import { prefersReducedMotion } from '../motion'
 import { KEYS, TerminalSession } from '../terminal/TerminalSession'
 import { AccessGranted, UnlockCard } from './Moments'
+import { ResetButton } from './ResetButton'
 import { allComplete, findUnlock, tripState, type UnlockInfo } from './progress'
 
 const GiftView = lazy(() => import('../gift/GiftView'))
@@ -331,6 +332,7 @@ export default function Shell({ api, fresh, onExit }: { api: ApiClient; fresh: b
               </span>
             </button>
           )}
+          <ResetButton />
         </div>
       </header>
 

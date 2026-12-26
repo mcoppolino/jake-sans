@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 // 1x1 transparent PNG so the suite never hits the public tile servers.
 const TILE = Buffer.from(
@@ -21,6 +21,16 @@ async function typeCommand(page: Page, line: string) {
 }
 
 const terminal = (page: Page) => page.locator('.term .xterm-rows')
+
+/** Both controls are fully on screen and don't overlap each other. */
+async function expectSideBySide(page: Page, a: Locator, b: Locator) {
+  const [ra, rb] = [await a.boundingBox(), await b.boundingBox()]
+  const width = page.viewportSize()?.width ?? 0
+  expect(ra && rb).toBeTruthy()
+  for (const r of [ra!, rb!]) expect(r.x >= 0 && r.x + r.width <= width).toBe(true)
+  const apart = ra!.x + ra!.width <= rb!.x || rb!.x + rb!.width <= ra!.x || ra!.y + ra!.height <= rb!.y || rb!.y + rb!.height <= ra!.y
+  expect(apart).toBe(true)
+}
 
 async function logIn(page: Page, password = 'mock', username = 'user') {
   await page.goto('./')
@@ -145,11 +155,14 @@ test('login → command → solves → gift → finale', async ({ page }) => {
   await page.reload()
   await expect(page.getByTestId('gift-view')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByTestId('stage')).toHaveText('COMPLETE')
+  const giftBar = page.locator('.gift-bar')
+  await expectSideBySide(page, giftBar.getByRole('button', { name: 'Pick a trip' }), giftBar.locator('.reset'))
 
   // The terminal header offers the finale too, at every width.
   await page.getByRole('button', { name: '← Terminal' }).click()
   const pick = page.getByRole('banner', { name: 'Session status' }).getByRole('button', { name: 'Pick a trip' })
   await expect(pick).toBeInViewport()
+  await expectSideBySide(page, pick, page.getByRole('banner', { name: 'Session status' }).locator('.reset'))
   await pick.click()
   await expect(page.getByTestId('finale')).toBeVisible()
 })
@@ -199,6 +212,27 @@ test('Ctrl+C cancels a password prompt on the server', async ({ page }) => {
   await expect(terminal(page)).toContainText(/\$ whoami\s*guest\s*guest@mock/)
   await expect(terminal(page)).not.toContainText('Authentication failure')
   await expect(terminal(page)).not.toContainText('hunt')
+})
+
+test('reset needs a second tap, then clears saved progress and logs out', async ({ page }) => {
+  await logIn(page)
+  await expect(terminal(page)).toContainText('guest@mock', { timeout: 15_000 })
+  await typeCommand(page, 'whoami')
+  await expect(terminal(page)).toContainText(/whoami\s*guest/)
+  const saved = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tty.')).sort())
+  expect(await saved()).toEqual(['tty.history', 'tty.session'])
+
+  const reset = page.getByRole('banner', { name: 'Session status' }).locator('.reset')
+  await expect(reset).toHaveText('reset')
+  await reset.click()
+  await expect(reset).toHaveText('sure?')
+  expect(await saved()).toHaveLength(2)
+
+  await reset.click()
+  await expect(page.getByRole('textbox', { name: 'Login' })).toBeVisible({ timeout: 15_000 })
+  expect(await saved()).toEqual([])
+  await page.reload()
+  await expect(page.getByRole('textbox', { name: 'Login' })).toBeVisible()
 })
 
 test('a reload resumes the session without the boot log', async ({ page }) => {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboa
 import { isUnlocked, type Trip, type UnlockedTrip } from '../api/types'
 import { prefersReducedMotion } from '../motion'
 import { tripState } from '../shell/progress'
+import { ResetButton } from '../shell/ResetButton'
 import { Markdown } from './Markdown'
 import { PhotoCarousel } from './PhotoCarousel'
 import { TripMap } from './TripMap'
@@ -233,11 +234,14 @@ export default function GiftView({
             )
           })}
         </div>
-        {finished && (
-          <button type="button" className="btn btn-primary" onClick={onFinale}>
-            Pick a trip
-          </button>
-        )}
+        <div className="gift-bar-actions">
+          {finished && (
+            <button type="button" className="btn btn-primary" onClick={onFinale}>
+              Pick a trip
+            </button>
+          )}
+          <ResetButton />
+        </div>
       </header>
       <div id="trip-panel" className="gift-body" role="tabpanel" aria-labelledby={ids[trips.indexOf(current)]}>
         {current && isUnlocked(current) ? (

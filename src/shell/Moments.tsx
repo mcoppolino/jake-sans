@@ -47,7 +47,6 @@ export function AccessGranted({ onDone }: { onDone: () => void }) {
       <p className="access-title">
         <ScrambleText text="ACCESS GRANTED" duration={700} />
       </p>
-      <p className="access-sub">You're in. Each stage you solve from here unlocks a trip.</p>
     </div>
   )
 }

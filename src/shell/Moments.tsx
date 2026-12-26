@@ -93,7 +93,7 @@ export function UnlockCard({
         <p className="unlock-status">{status}</p>
         <p className="unlock-meta">{trip.days} days</p>
         <p className="trip-season">
-          <strong>When to go.</strong> {trip.season}
+          <strong>When we'd go.</strong> {trip.season}
         </p>
         <ol className="unlock-route" aria-label="Stops">
           {trip.stops.map((stop) => (

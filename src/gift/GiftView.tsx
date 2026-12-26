@@ -92,7 +92,7 @@ function TripDetail({ trip }: { trip: UnlockedTrip }) {
           {trip.days} days · {trip.stops.length} {trip.stops.length === 1 ? 'stop' : 'stops'}
         </p>
         <p className="trip-season">
-          <strong>When to go.</strong> {trip.season}
+          <strong>When we'd go.</strong> {trip.season}
         </p>
         {lockedParts > 0 && trip.parts && (
           <p className="trip-parts">

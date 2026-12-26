@@ -96,12 +96,12 @@ export default function Finale({
           </button>
         </div>
         <h2 id="finale-title" ref={headingRef} tabIndex={-1}>
-          {chosenId ? 'Your pick' : 'Pick your trip'}
+          {chosenId ? 'Our pick' : 'Pick our trip'}
         </h2>
         <p className="finale-lede">
           {status.kind === 'done'
-            ? `You picked ${status.trip.title}.${status.sent === false ? ' Make sure you tell them.' : ''}`
-            : 'You unlocked every trip. Which one do you want to take?'}
+            ? `We're going with ${status.trip.title}.${status.sent === false ? ' Let Mike know.' : ''}`
+            : 'Every trip is unlocked. Which one would we take?'}
         </p>
       </header>
 
@@ -114,7 +114,7 @@ export default function Finale({
               <h3>{trip.title}</h3>
               <p className="trip-meta">{trip.days} days</p>
               <p className="trip-season">
-                <strong>When to go.</strong> {trip.season}
+                <strong>When we'd go.</strong> {trip.season}
               </p>
               <Markdown source={trip.summary} />
               <ol className="choice-stops">
@@ -129,10 +129,10 @@ export default function Finale({
                   disabled={status.kind === 'sending'}
                   onClick={() => setStatus({ kind: 'confirm', trip })}
                 >
-                  Pick this one
+                  We'd do this one
                 </button>
               )}
-              {chosen && <p className="choice-badge">your pick</p>}
+              {chosen && <p className="choice-badge">our pick</p>}
             </article>
           )
         })}
@@ -141,7 +141,7 @@ export default function Finale({
       {(status.kind === 'confirm' || status.kind === 'sending' || status.kind === 'error') && (
         <div className="confirm" role="alertdialog" aria-labelledby="confirm-title">
           <p id="confirm-title">
-            {status.kind === 'error' ? "Couldn't save your pick. Try again?" : `Go with ${status.trip.title}?`}
+            {status.kind === 'error' ? "Couldn't save our pick. Try again?" : `Go with ${status.trip.title}?`}
           </p>
           <div className="confirm-actions">
             <button
